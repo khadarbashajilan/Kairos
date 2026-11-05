@@ -1,0 +1,26 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Sole project context. Paths resolve from the workspace root.
+  "instructions": [".opencode/docs/core_features.md"],
+
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+  ],
+
+  // Format files after write/edit.
+  "formatter": true,
+
+  "watcher": {
+    "ignore": ["dist/**", "coverage/**", "node_modules/**", ".worktrees/**"]
+  },
+
+  "worktree": {
+    "directory": ".worktrees"
+  },
+
+  "experimental": {
+    "todo": true
+  }
+}

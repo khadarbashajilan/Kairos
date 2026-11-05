@@ -1,4 +1,4 @@
-# Core Features — Noon (`task-mng`)
+# Core Features — Kairos (`kairos`)
 
 Canonical scope document. If a feature is not in this file, it is not being built.
 
@@ -83,7 +83,7 @@ MetaEntry {
 }
 ```
 
-Dexie database name: `task-mng`, version `1`:
+Dexie database name: `kairos`, version `1`:
 
 ```ts
 timelineTasks: 'id, [status+dueAt]'
@@ -216,7 +216,7 @@ Exact envelope:
 
 ```json
 {
-  "app": "task-mng",
+  "app": "kairos",
   "formatVersion": 1,
   "exportedAt": "<ISO>",
   "data": {

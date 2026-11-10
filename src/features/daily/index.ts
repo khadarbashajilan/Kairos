@@ -1,1 +1,0 @@
-export { DailyList } from './DailyList'

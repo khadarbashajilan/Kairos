@@ -9,7 +9,7 @@ import {
 } from '../../data/repos/dailyTasksRepo'
 import type { DailyTask } from '../../data/types'
 import { guardWrite } from '../../shared/errors/guardWrite'
-import { useToast } from '../../shared/toast'
+import { useToast } from '../../shared/toast/ToastProvider'
 
 const FALLBACK_ERROR = 'Could not save to this device.'
 

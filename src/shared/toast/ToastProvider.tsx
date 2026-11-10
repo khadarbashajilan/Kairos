@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { TOAST_DURATION_MS } from '../config'
 import { Toast } from './Toast'
 import type { ToastApi, ToastProviderProps, ToastState, UndoAction } from './types'
 
@@ -17,8 +18,6 @@ export function useToast(): ToastApi {
   if (!api) throw new Error('useToast must be used inside ToastProvider')
   return api
 }
-
-const TOAST_DURATION_MS = 5000
 
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toast, setToast] = useState<ToastState | null>(null)

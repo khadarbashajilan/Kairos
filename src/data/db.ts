@@ -1,8 +1,9 @@
 import Dexie, { type Table } from 'dexie'
-import type { DailyTask } from './types'
+import type { DailyTask, Note } from './types'
 
 class TaskDb extends Dexie {
   dailyTasks!: Table<DailyTask, string>
+  notes!: Table<Note, string>
 
   constructor() {
     super('kairos')
@@ -16,6 +17,9 @@ class TaskDb extends Dexie {
       timelineTasks: null,
       dailyTasks: 'id, [dayKey+status]',
       meta: null,
+    })
+    this.version(3).stores({
+      notes: 'id',
     })
   }
 }

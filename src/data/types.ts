@@ -9,3 +9,9 @@ export interface DailyTask {
   createdAt: string
   updatedAt: string
 }
+
+export interface Note {
+  id: string
+  text: string
+  updatedAt: string
+}

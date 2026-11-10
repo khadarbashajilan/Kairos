@@ -131,3 +131,34 @@ body {
 .calendar-count {
   opacity: 0.7;
 }
+
+.note {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #8884;
+  border-radius: 6px;
+}
+
+.note-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.note-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.note textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.note-text {
+  white-space: pre-wrap;
+  margin: 0.5rem 0 0;
+}

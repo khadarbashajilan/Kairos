@@ -71,9 +71,8 @@ body {
 
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
+  top: 1rem;
+  right: 1rem;
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -81,6 +80,7 @@ body {
   background: #222;
   color: #fff;
   border-radius: 6px;
+  z-index: 1000;
 }
 
 @media (max-width: 600px) {

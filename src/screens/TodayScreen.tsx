@@ -1,4 +1,4 @@
-import { DailyList } from '../features/daily/DailyList'
+import { DailyList } from '../features/daily'
 import { useTodayKey } from '../shared/clock/useTodayKey'
 
 export function TodayScreen() {

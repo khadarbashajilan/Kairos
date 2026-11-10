@@ -8,30 +8,28 @@ import {
 } from '../../data/repos/dailyTasksRepo'
 import type { DailyTask } from '../../data/types'
 import { guardWrite } from '../../shared/errors/guardWrite'
-import { useToast } from '../../shared/toast/ToastProvider'
+import { useToast } from '../../shared/toast'
+
+const FALLBACK_ERROR = 'Could not save to this device.'
 
 export function useDailyTasks(dayKey: string) {
   const { show } = useToast()
   const tasks = useLiveQuery(() => listDailyTasksByDay(dayKey), [dayKey], [])
 
-  const run = async (write: () => Promise<void>) => {
+  /** Runs a write; on failure shows a toast and returns null. */
+  const run = async <T,>(write: () => Promise<T>): Promise<{ value: T } | null> => {
     try {
-      await guardWrite(write)
-      return true
+      return { value: await guardWrite(write) }
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not save to this device.')
-      return false
+      show(error instanceof Error ? error.message : FALLBACK_ERROR)
+      return null
     }
   }
 
   const add = async (title: string) => {
     if (!title.trim()) return
-    try {
-      const task = await guardWrite(() => addDailyTask(title, dayKey))
-      show('Task added', () => deleteDailyTask(task.id))
-    } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not save to this device.')
-    }
+    const result = await run(() => addDailyTask(title, dayKey))
+    if (result) show('Task added', () => deleteDailyTask(result.value.id))
   }
 
   const toggle = async (task: DailyTask) => {

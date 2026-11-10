@@ -6,14 +6,9 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react'
-
-type UndoAction = () => Promise<void> | void
-
-interface ToastApi {
-  show: (message: string, undo?: UndoAction) => void
-}
+import { Toast } from './Toast'
+import type { ToastApi, ToastProviderProps, ToastState, UndoAction } from './types'
 
 const ToastContext = createContext<ToastApi | null>(null)
 
@@ -23,13 +18,9 @@ export function useToast(): ToastApi {
   return api
 }
 
-interface ToastState {
-  id: number
-  message: string
-  undo?: UndoAction
-}
+const TOAST_DURATION_MS = 5000
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children }: ToastProviderProps) {
   const [toast, setToast] = useState<ToastState | null>(null)
   const timer = useRef(0)
 
@@ -41,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, undo?: UndoAction) => {
     window.clearTimeout(timer.current)
     setToast({ id: Date.now(), message, undo })
-    timer.current = window.setTimeout(() => setToast(null), 5000)
+    timer.current = window.setTimeout(() => setToast(null), TOAST_DURATION_MS)
   }, [])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -51,25 +42,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {toast ? (
-        <div className="toast" role="status">
-          <span>{toast.message}</span>
-          {toast.undo ? (
-            <button
-              type="button"
-              onClick={() => {
-                void toast.undo?.()
-                dismiss()
-              }}
-            >
-              Undo
-            </button>
-          ) : null}
-          <button type="button" aria-label="Dismiss" onClick={dismiss}>
-            ×
-          </button>
-        </div>
-      ) : null}
+      {toast ? <Toast toast={toast} onDismiss={dismiss} /> : null}
     </ToastContext.Provider>
   )
 }
+
+export type { ToastApi, ToastProviderProps, ToastState, UndoAction }

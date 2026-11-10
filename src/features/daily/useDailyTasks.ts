@@ -33,8 +33,7 @@ export function useDailyTasks(dayKey: string) {
   const add = useCallback(
     async (title: string) => {
       if (!title.trim()) return
-      const result = await run(() => addDailyTask(title, dayKey))
-      if (result) show('Task added', () => deleteDailyTask(result.value.id))
+      if (await run(() => addDailyTask(title, dayKey))) show('Task added')
     },
     [run, show, dayKey],
   )
@@ -42,9 +41,8 @@ export function useDailyTasks(dayKey: string) {
   const toggle = useCallback(
     async (task: DailyTask) => {
       const done = task.status !== 'done'
-      const previous = { ...task }
       if (await run(() => setDailyTaskDone(task.id, done))) {
-        show(done ? 'Task completed' : 'Task reopened', () => putDailyTask(previous))
+        show(done ? 'Task completed' : 'Task reopened')
       }
     },
     [run, show],

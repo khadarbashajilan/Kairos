@@ -11,3 +11,9 @@ export function startOfNextDay(date: Date): Date {
   next.setHours(0, 0, 0, 0)
   return next
 }
+
+/** Parses a 'YYYY-MM-DD' key into a local-midnight Date. */
+export function parseDayKey(dayKey: string): Date {
+  const [y, m, d] = dayKey.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}

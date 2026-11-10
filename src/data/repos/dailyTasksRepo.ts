@@ -44,3 +44,14 @@ export async function deleteDailyTask(id: string): Promise<void> {
 export async function putDailyTask(task: DailyTask): Promise<void> {
   await db.dailyTasks.put(task)
 }
+
+/** All tasks whose dayKey is within [startKey, endKey], inclusive. */
+export async function listDailyTasksInRange(
+  startKey: string,
+  endKey: string,
+): Promise<DailyTask[]> {
+  return db.dailyTasks
+    .where('[dayKey+status]')
+    .between([startKey, Dexie.minKey], [endKey, Dexie.maxKey])
+    .toArray()
+}

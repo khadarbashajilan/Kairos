@@ -8,6 +8,18 @@ body {
   margin: 0;
 }
 
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #8884;
+}
+
+.nav button[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .main {
   padding: 1rem;
   max-width: 40rem;
@@ -67,4 +79,55 @@ body {
   color: #fff;
   border-radius: 6px;
   z-index: 1000;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.calendar-header strong {
+  flex: 1;
+  text-align: center;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border: 1px solid #8884;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.calendar-day.is-today {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.calendar-day.is-selected {
+  background: #8883;
+  outline: 2px solid currentColor;
+}
+
+.calendar-count {
+  opacity: 0.7;
 }

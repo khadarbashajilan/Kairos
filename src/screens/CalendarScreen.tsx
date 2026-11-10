@@ -27,7 +27,7 @@ export function CalendarScreen() {
   }
 
   return (
-    <div>
+    <div className="calendar-screen">
       <h1>Calendar</h1>
       <CalendarGrid
         year={year}

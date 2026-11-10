@@ -1,5 +1,6 @@
 :root {
-  --content-width: 40rem;
+  --content-width: 72rem;
+  --gutter: 1rem;
 
   font-family: system-ui, sans-serif;
   line-height: 1.5;
@@ -16,10 +17,18 @@ body {
   margin: 0;
 }
 
+/* The app fills the full screen height; <main> takes the leftover space. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .nav {
   display: flex;
   gap: 0.25rem;
-  padding: 0.75rem max(1rem, calc((100% - var(--content-width)) / 2 + 1rem));
+  padding: 0.75rem
+    max(var(--gutter), calc((100% - var(--content-width)) / 2 + var(--gutter)));
   border-bottom: 1px solid #8884;
 }
 
@@ -33,7 +42,9 @@ body {
 }
 
 .main {
-  padding: 1rem;
+  flex: 1;
+  width: 100%;
+  padding: 1rem var(--gutter);
   max-width: var(--content-width);
   margin: 0 auto;
 }
@@ -191,12 +202,8 @@ body {
 }
 
 @media (max-width: 600px) {
-  .main {
-    padding: 0.75rem;
-  }
-
-  .nav {
-    padding-inline: 0.75rem;
+  :root {
+    --gutter: 0.75rem;
   }
 
   .nav button {
@@ -211,5 +218,31 @@ body {
   .toast {
     left: 1rem;
     justify-content: space-between;
+  }
+}
+
+/* ---------- Large screens ---------- */
+@media (min-width: 900px) {
+  :root {
+    --gutter: 1.5rem;
+  }
+
+  .main {
+    padding: 2rem var(--gutter);
+  }
+
+  .main .calendar-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 1.5rem 2rem;
+  }
+
+  .calendar-screen > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .calendar-day {
+    min-height: 4.5rem;
   }
 }

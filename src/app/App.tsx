@@ -21,7 +21,7 @@ const SCREENS: Record<View, ReactNode> = {
   storage: <StorageScreen />,
 }
 
-const FEEDBACK_EMAIL = 'khadar.devel@gmail.com'
+const FEEDBACK_EMAIL = 'khadarbashajilan001+kairos@gmail.com'
 const FEEDBACK_SUBJECT = 'Kairos feedback'
 const FEEDBACK_URL =
   'https://mail.google.com/mail/?view=cm&fs=1' +

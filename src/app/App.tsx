@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CalendarScreen } from '../screens/CalendarScreen'
+import { NoteScreen } from '../screens/NoteScreen'
 import { TodayScreen } from '../screens/TodayScreen'
 
-type View = 'today' | 'calendar'
+type View = 'today' | 'calendar' | 'note'
 
 const VIEWS: Array<{ id: View; label: string }> = [
   { id: 'today', label: 'Today' },
   { id: 'calendar', label: 'Calendar' },
+  { id: 'note', label: 'Note' },
 ]
+
+const SCREENS: Record<View, ReactNode> = {
+  today: <TodayScreen />,
+  calendar: <CalendarScreen />,
+  note: <NoteScreen />,
+}
 
 export function App() {
   const [view, setView] = useState<View>('today')
@@ -26,9 +34,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <main className="main">
-        {view === 'today' ? <TodayScreen /> : <CalendarScreen />}
-      </main>
+      <main className="main">{SCREENS[view]}</main>
     </>
   )
 }

@@ -18,7 +18,6 @@ export function NoteCard() {
   return (
     <section className="note">
       <div className="note-header">
-        <h2>Note</h2>
         {!isEditing && (
           <button type="button" onClick={() => setDraft(text)}>
             {text ? 'Edit' : 'Add'}

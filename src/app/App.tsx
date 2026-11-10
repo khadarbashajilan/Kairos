@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { UpdateBanner } from '../shared/pwa/UpdateBanner'
 import { CalendarScreen } from '../screens/CalendarScreen'
 import { NoteScreen } from '../screens/NoteScreen'
 import { StorageScreen } from '../screens/StorageScreen'
@@ -52,6 +53,7 @@ export function App() {
         </button>
       </nav>
       <main className="main">{SCREENS[view]}</main>
+      <UpdateBanner />
     </>
   )
 }

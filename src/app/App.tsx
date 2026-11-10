@@ -20,6 +20,13 @@ const SCREENS: Record<View, ReactNode> = {
   storage: <StorageScreen />,
 }
 
+const FEEDBACK_EMAIL = 'khadar.devel@gmail.com'
+const FEEDBACK_SUBJECT = 'Kairos feedback'
+const FEEDBACK_URL =
+  'https://mail.google.com/mail/?view=cm&fs=1' +
+  `&to=${encodeURIComponent(FEEDBACK_EMAIL)}` +
+  `&su=${encodeURIComponent(FEEDBACK_SUBJECT)}`
+
 export function App() {
   const [view, setView] = useState<View>('today')
 
@@ -37,6 +44,12 @@ export function App() {
             {item.label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')}
+        >
+          Feedback
+        </button>
       </nav>
       <main className="main">{SCREENS[view]}</main>
     </>

@@ -206,8 +206,13 @@ body {
     --gutter: 0.75rem;
   }
 
+  .nav {
+    flex-wrap: wrap;
+  }
+
   .nav button {
     flex: 1;
+    white-space: nowrap;
   }
 
   .calendar-day {

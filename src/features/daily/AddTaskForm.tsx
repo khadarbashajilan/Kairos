@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 
-export function AddTaskForm({ onAdd }: { onAdd: (title: string) => void }) {
+interface AddTaskFormProps {
+  onAdd: (title: string) => void | Promise<void>
+}
+
+export function AddTaskForm({ onAdd }: AddTaskFormProps) {
   const [title, setTitle] = useState('')
 
-  const onSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     const value = title.trim()
     if (!value) return
@@ -12,7 +16,7 @@ export function AddTaskForm({ onAdd }: { onAdd: (title: string) => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="row">
+    <form onSubmit={handleSubmit} className="row">
       <input
         value={title}
         onChange={(event) => setTitle(event.target.value)}

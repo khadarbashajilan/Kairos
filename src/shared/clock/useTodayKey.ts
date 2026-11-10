@@ -8,10 +8,13 @@ export function useTodayKey(): string {
     let timer = 0
     const schedule = () => {
       const ms = startOfNextDay(new Date()).getTime() - Date.now()
-      timer = window.setTimeout(() => {
-        setDayKey(dayKeyOf(new Date()))
-        schedule()
-      }, Math.max(ms, 1000))
+      timer = window.setTimeout(
+        () => {
+          setDayKey(dayKeyOf(new Date()))
+          schedule()
+        },
+        Math.max(ms, 1000),
+      )
     }
     schedule()
     return () => window.clearTimeout(timer)

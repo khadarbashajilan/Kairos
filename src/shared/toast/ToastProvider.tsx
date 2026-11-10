@@ -31,7 +31,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 
   const show = useCallback((message: string, undo?: UndoAction) => {
     window.clearTimeout(timer.current)
-    setToast({ id: Date.now(), message, undo })
+    setToast({ message, undo })
     timer.current = window.setTimeout(() => setToast(null), TOAST_DURATION_MS)
   }, [])
 
@@ -46,5 +46,3 @@ export function ToastProvider({ children }: ToastProviderProps) {
     </ToastContext.Provider>
   )
 }
-
-export type { ToastApi, ToastProviderProps, ToastState, UndoAction }

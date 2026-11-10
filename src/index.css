@@ -8,21 +8,7 @@ body {
   margin: 0;
 }
 
-.shell {
-  display: flex;
-  min-height: 100vh;
-}
-
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem;
-  border-right: 1px solid #8884;
-}
-
 .main {
-  flex: 1;
   padding: 1rem;
   max-width: 40rem;
 }
@@ -81,16 +67,4 @@ body {
   color: #fff;
   border-radius: 6px;
   z-index: 1000;
-}
-
-@media (max-width: 600px) {
-  .shell {
-    flex-direction: column;
-  }
-
-  .nav {
-    flex-direction: row;
-    border-right: 0;
-    border-bottom: 1px solid #8884;
-  }
 }

@@ -1,13 +1,19 @@
+import { memo } from 'react'
 import type { DailyTask } from '../../data/types'
 
 interface DailyItemProps {
   task: DailyTask
-  onToggle: (task: DailyTask) => void
-  onRemove: (task: DailyTask) => void
+  onToggle: (task: DailyTask) => void | Promise<void>
+  onRemove: (task: DailyTask) => void | Promise<void>
 }
 
-export function DailyItem({ task, onToggle, onRemove }: DailyItemProps) {
+export const DailyItem = memo(function DailyItem({
+  task,
+  onToggle,
+  onRemove,
+}: DailyItemProps) {
   const done = task.status === 'done'
+
   return (
     <li className={done ? 'done' : undefined}>
       <label>
@@ -19,4 +25,4 @@ export function DailyItem({ task, onToggle, onRemove }: DailyItemProps) {
       </button>
     </li>
   )
-}
+})

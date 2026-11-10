@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   addDailyTask,
@@ -16,35 +17,47 @@ export function useDailyTasks(dayKey: string) {
   const { show } = useToast()
   const tasks = useLiveQuery(() => listDailyTasksByDay(dayKey), [dayKey], [])
 
-  /** Runs a write; on failure shows a toast and returns null. */
-  const run = async <T,>(write: () => Promise<T>): Promise<{ value: T } | null> => {
-    try {
-      return { value: await guardWrite(write) }
-    } catch (error) {
-      show(error instanceof Error ? error.message : FALLBACK_ERROR)
-      return null
-    }
-  }
+  /** Runs a write. On failure shows an error toast and returns null. */
+  const run = useCallback(
+    async <T>(write: () => Promise<T>): Promise<{ value: T } | null> => {
+      try {
+        return { value: await guardWrite(write) }
+      } catch (error) {
+        show(error instanceof Error ? error.message : FALLBACK_ERROR)
+        return null
+      }
+    },
+    [show],
+  )
 
-  const add = async (title: string) => {
-    if (!title.trim()) return
-    const result = await run(() => addDailyTask(title, dayKey))
-    if (result) show('Task added', () => deleteDailyTask(result.value.id))
-  }
+  const add = useCallback(
+    async (title: string) => {
+      if (!title.trim()) return
+      const result = await run(() => addDailyTask(title, dayKey))
+      if (result) show('Task added', () => deleteDailyTask(result.value.id))
+    },
+    [run, show, dayKey],
+  )
 
-  const toggle = async (task: DailyTask) => {
-    const done = task.status !== 'done'
-    const previous = { ...task }
-    if (await run(() => setDailyTaskDone(task.id, done))) {
-      show(done ? 'Task completed' : 'Task reopened', () => putDailyTask(previous))
-    }
-  }
+  const toggle = useCallback(
+    async (task: DailyTask) => {
+      const done = task.status !== 'done'
+      const previous = { ...task }
+      if (await run(() => setDailyTaskDone(task.id, done))) {
+        show(done ? 'Task completed' : 'Task reopened', () => putDailyTask(previous))
+      }
+    },
+    [run, show],
+  )
 
-  const remove = async (task: DailyTask) => {
-    if (await run(() => deleteDailyTask(task.id))) {
-      show('Task deleted', () => putDailyTask(task))
-    }
-  }
+  const remove = useCallback(
+    async (task: DailyTask) => {
+      if (await run(() => deleteDailyTask(task.id))) {
+        show('Task deleted', () => putDailyTask(task))
+      }
+    },
+    [run, show],
+  )
 
   return { tasks, add, toggle, remove }
 }

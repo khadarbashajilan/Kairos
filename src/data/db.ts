@@ -1,10 +1,8 @@
 import Dexie, { type Table } from 'dexie'
-import type { DailyTask, MetaEntry, TimelineTask } from './types'
+import type { DailyTask } from './types'
 
 class TaskDb extends Dexie {
-  timelineTasks!: Table<TimelineTask, string>
   dailyTasks!: Table<DailyTask, string>
-  meta!: Table<MetaEntry, string>
 
   constructor() {
     super('kairos')
@@ -12,6 +10,12 @@ class TaskDb extends Dexie {
       timelineTasks: 'id, [status+dueAt]',
       dailyTasks: 'id, [dayKey+status], status',
       meta: 'key',
+    })
+    // Drop tables from v1 that the app no longer uses.
+    this.version(2).stores({
+      timelineTasks: null,
+      dailyTasks: 'id, [dayKey+status]',
+      meta: null,
     })
   }
 }

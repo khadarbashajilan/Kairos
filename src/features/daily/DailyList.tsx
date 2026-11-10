@@ -2,7 +2,11 @@ import { AddTaskForm } from './AddTaskForm'
 import { DailyItem } from './DailyItem'
 import { useDailyTasks } from './useDailyTasks'
 
-export function DailyList({ dayKey }: { dayKey: string }) {
+interface DailyListProps {
+  dayKey: string
+}
+
+export function DailyList({ dayKey }: DailyListProps) {
   const { tasks, add, toggle, remove } = useDailyTasks(dayKey)
   const doneCount = tasks.filter((task) => task.status === 'done').length
 
@@ -13,19 +17,14 @@ export function DailyList({ dayKey }: { dayKey: string }) {
         {tasks.length - doneCount} open · {doneCount} done
       </p>
 
-      <AddTaskForm onAdd={(title) => void add(title)} />
+      <AddTaskForm onAdd={add} />
 
       {tasks.length === 0 ? (
         <p className="muted">Nothing for today yet.</p>
       ) : (
         <ul className="list">
           {tasks.map((task) => (
-            <DailyItem
-              key={task.id}
-              task={task}
-              onToggle={(t) => void toggle(t)}
-              onRemove={(t) => void remove(t)}
-            />
+            <DailyItem key={task.id} task={task} onToggle={toggle} onRemove={remove} />
           ))}
         </ul>
       )}

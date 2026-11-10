@@ -7,7 +7,6 @@ export interface ToastApi {
 }
 
 export interface ToastState {
-  id: number
   message: string
   undo?: UndoAction
 }

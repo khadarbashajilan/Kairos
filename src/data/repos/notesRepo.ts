@@ -14,3 +14,7 @@ export async function saveNote(id: string, text: string): Promise<void> {
   }
   await db.notes.put({ id, text: value, updatedAt: new Date().toISOString() })
 }
+
+export function countNotes(): Promise<number> {
+  return db.notes.count()
+}

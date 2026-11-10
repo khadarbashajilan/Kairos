@@ -55,3 +55,7 @@ export async function listDailyTasksInRange(
     .between([startKey, Dexie.minKey], [endKey, Dexie.maxKey])
     .toArray()
 }
+
+export function countDailyTasks(): Promise<number> {
+  return db.dailyTasks.count()
+}

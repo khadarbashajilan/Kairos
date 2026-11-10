@@ -1,20 +1,23 @@
 import { useState, type ReactNode } from 'react'
 import { CalendarScreen } from '../screens/CalendarScreen'
 import { NoteScreen } from '../screens/NoteScreen'
+import { StorageScreen } from '../screens/StorageScreen'
 import { TodayScreen } from '../screens/TodayScreen'
 
-type View = 'today' | 'calendar' | 'note'
+type View = 'today' | 'calendar' | 'note' | 'storage'
 
-const VIEWS: Array<{ id: View; label: string }> = [
+const VIEWS: Array<{ id: View; label: string; alignEnd?: boolean }> = [
   { id: 'today', label: 'Today' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'note', label: 'Note' },
+  { id: 'storage', label: 'Storage', alignEnd: true },
 ]
 
 const SCREENS: Record<View, ReactNode> = {
   today: <TodayScreen />,
   calendar: <CalendarScreen />,
   note: <NoteScreen />,
+  storage: <StorageScreen />,
 }
 
 export function App() {
@@ -27,6 +30,7 @@ export function App() {
           <button
             key={item.id}
             type="button"
+            className={item.alignEnd ? 'nav-end' : undefined}
             aria-current={view === item.id ? 'page' : undefined}
             onClick={() => setView(item.id)}
           >

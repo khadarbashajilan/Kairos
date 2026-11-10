@@ -23,6 +23,10 @@ body {
   border-bottom: 1px solid #8884;
 }
 
+.nav-end {
+  margin-left: auto;
+}
+
 .nav button[aria-current='page'] {
   font-weight: 700;
   text-decoration: underline;
@@ -106,6 +110,10 @@ body {
   color: #fff;
   border-radius: 6px;
   z-index: 1000;
+}
+
+.storage-bar {
+  width: 100%;
 }
 
 .calendar-header {

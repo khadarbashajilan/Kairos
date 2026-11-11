@@ -49,7 +49,7 @@ export function App() {
           type="button"
           onClick={() => window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')}
         >
-          Feedback
+          Send feedback
         </button>
       </nav>
       <main className="main">{SCREENS[view]}</main>

@@ -8,9 +8,9 @@ import { TodayScreen } from '../screens/TodayScreen'
 type View = 'today' | 'calendar' | 'note' | 'storage'
 
 const VIEWS: Array<{ id: View; label: string; alignEnd?: boolean }> = [
+  { id: 'note', label: 'Note' },
   { id: 'today', label: 'Today' },
   { id: 'calendar', label: 'Calendar' },
-  { id: 'note', label: 'Note' },
   { id: 'storage', label: 'Storage', alignEnd: true },
 ]
 

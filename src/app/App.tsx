@@ -29,7 +29,7 @@ const FEEDBACK_URL =
   `&su=${encodeURIComponent(FEEDBACK_SUBJECT)}`
 
 export function App() {
-  const [view, setView] = useState<View>('today')
+  const [view, setView] = useState<View>('note')
 
   return (
     <>

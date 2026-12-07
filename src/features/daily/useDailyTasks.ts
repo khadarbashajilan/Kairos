@@ -1,11 +1,10 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
+import { useTasksForDay } from '../../data/hooks'
 import {
   addDailyTask,
   deleteDailyTask,
-  getDailyTasks,
   putDailyTask,
   setDailyTaskDone,
-  subscribeToDailyTasks,
 } from '../../data/repos/dailyTasksRepo'
 import type { DailyTask } from '../../data/types'
 import { useToast } from '../../shared/toast/ToastProvider'
@@ -14,8 +13,7 @@ const FALLBACK_ERROR = 'Could not save this change.'
 
 export function useDailyTasks(dayKey: string) {
   const { show } = useToast()
-  const allTasks = useSyncExternalStore(subscribeToDailyTasks, getDailyTasks)
-  const tasks = allTasks.filter((task) => task.dayKey === dayKey)
+  const tasks = useTasksForDay(dayKey)
 
   const run = useCallback(
     (write: () => void): boolean => {

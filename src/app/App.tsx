@@ -1,25 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { CalendarScreen } from '../features/calendar/CalendarScreen'
+import { TodayScreen } from '../features/daily/TodayScreen'
+import { NoteScreen } from '../features/note/NoteScreen'
+import { StorageScreen } from '../features/storage/StorageScreen'
 import { UpdateBanner } from '../shared/pwa/UpdateBanner'
-import { CalendarScreen } from '../screens/CalendarScreen'
-import { NoteScreen } from '../screens/NoteScreen'
-import { StorageScreen } from '../screens/StorageScreen'
-import { TodayScreen } from '../screens/TodayScreen'
 
-type View = 'today' | 'calendar' | 'note' | 'storage'
-
-const VIEWS: Array<{ id: View; label: string; alignEnd?: boolean }> = [
-  { id: 'note', label: 'Note' },
-  { id: 'today', label: 'Today' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'storage', label: 'Storage', alignEnd: true },
-]
-
-const SCREENS: Record<View, ReactNode> = {
-  today: <TodayScreen />,
-  calendar: <CalendarScreen />,
-  note: <NoteScreen />,
-  storage: <StorageScreen />,
-}
+const VIEWS = [
+  { id: 'note', label: 'Note', Screen: NoteScreen },
+  { id: 'today', label: 'Today', Screen: TodayScreen },
+  { id: 'calendar', label: 'Calendar', Screen: CalendarScreen },
+  { id: 'storage', label: 'Storage', Screen: StorageScreen },
+] as const
 
 const FEEDBACK_EMAIL = 'khadarbashajilan001+kairos@gmail.com'
 const FEEDBACK_SUBJECT = 'Kairos feedback'
@@ -29,7 +20,8 @@ const FEEDBACK_URL =
   `&su=${encodeURIComponent(FEEDBACK_SUBJECT)}`
 
 export function App() {
-  const [view, setView] = useState<View>('note')
+  const [view, setView] = useState<(typeof VIEWS)[number]>(VIEWS[0])
+  const Screen = view.Screen
 
   return (
     <>
@@ -38,9 +30,9 @@ export function App() {
           <button
             key={item.id}
             type="button"
-            className={item.alignEnd ? 'nav-end' : undefined}
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => setView(item.id)}
+            className={item.id === 'storage' ? 'nav-end' : undefined}
+            aria-current={view.id === item.id ? 'page' : undefined}
+            onClick={() => setView(item)}
           >
             {item.label}
           </button>
@@ -52,7 +44,9 @@ export function App() {
           Send feedback
         </button>
       </nav>
-      <main className="main">{SCREENS[view]}</main>
+      <main className="main">
+        <Screen />
+      </main>
       <UpdateBanner />
     </>
   )

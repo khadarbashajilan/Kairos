@@ -1,12 +1,12 @@
+import { useTasksForDay } from '../../data/hooks'
 import { parseDayKey } from '../../shared/dates/dayKey'
-import { useDayTasks } from './useDayTasks'
 
 interface DayTasksProps {
   dayKey: string
 }
 
 export function DayTasks({ dayKey }: DayTasksProps) {
-  const tasks = useDayTasks(dayKey)
+  const tasks = useTasksForDay(dayKey)
   const doneCount = tasks.filter((task) => task.status === 'done').length
 
   return (

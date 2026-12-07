@@ -9,34 +9,20 @@ const {
 
 export { getDailyTasks, subscribeToDailyTasks }
 
-const nowIso = () => new Date().toISOString()
-
 export function addDailyTask(title: string, dayKey: string): void {
-  const ts = nowIso()
   putDailyTask({
     id: crypto.randomUUID(),
     title: title.trim(),
     dayKey,
     status: 'open',
-    completedAt: null,
-    createdAt: ts,
-    updatedAt: ts,
+    createdAt: new Date().toISOString(),
   })
 }
 
 export function setDailyTaskDone(id: string, done: boolean): void {
-  const ts = nowIso()
+  const status = done ? 'done' : 'open'
   setDailyTasks(
-    getDailyTasks().map((task) =>
-      task.id === id
-        ? {
-            ...task,
-            status: done ? 'done' : 'open',
-            completedAt: done ? ts : null,
-            updatedAt: ts,
-          }
-        : task,
-    ),
+    getDailyTasks().map((task) => (task.id === id ? { ...task, status } : task)),
   )
 }
 

@@ -7,10 +7,10 @@ import {
   useRef,
   useState,
 } from 'react'
-import { TOAST_DURATION_MS } from '../config'
 import { Toast } from './Toast'
 import type { ToastApi, ToastProviderProps, ToastState, UndoAction } from './types'
 
+const TOAST_DURATION_MS = 5000
 const ToastContext = createContext<ToastApi | null>(null)
 
 export function useToast(): ToastApi {

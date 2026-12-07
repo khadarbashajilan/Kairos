@@ -1,5 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react'
-import { getDailyTasks, subscribeToDailyTasks } from '../../data/repos/dailyTasksRepo'
+import { useMemo } from 'react'
+import { useDailyTaskSnapshot } from '../../data/hooks'
 import { monthRange } from '../../shared/dates/calendar'
 
 export type DayCounts = Record<string, { open: number; done: number }>
@@ -7,7 +7,7 @@ export type DayCounts = Record<string, { open: number; done: number }>
 /** Open/done task counts per day for one month, kept live. */
 export function useMonthCounts(year: number, month: number): DayCounts {
   const [start, end] = monthRange(year, month)
-  const tasks = useSyncExternalStore(subscribeToDailyTasks, getDailyTasks)
+  const tasks = useDailyTaskSnapshot()
 
   return useMemo(() => {
     const counts: DayCounts = {}

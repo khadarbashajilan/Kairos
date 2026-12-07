@@ -11,11 +11,9 @@ npm run typecheck
 npm run build
 ```
 
-## Status
-
-Feature 1 (daily tasks) is built end to end. Features 2–8 are not.
-
 ## Docs
 
-- [`.opencode/docs/core_features.md`](.opencode/docs/core_features.md) — canonical scope. If a feature is not there, it is not being built.
-- [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md) — how the code works: pipeline, file map, traced flows, recipes, failure drills, manual test script.
+- [Product BRD](docs/BRD.md)
+- [Phase 1 BRD](docs/phase1/BRD.md)
+- [Phase 2 BRD](docs/phase2/BRD.md)
+- [Phase 3 BRD](docs/phase3/BRD.md)

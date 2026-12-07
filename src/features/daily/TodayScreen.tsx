@@ -1,5 +1,5 @@
-import { DailyList } from '../features/daily/DailyList'
-import { useTodayKey } from '../shared/clock/useTodayKey'
+import { useTodayKey } from '../../shared/clock/useTodayKey'
+import { DailyList } from './DailyList'
 
 export function TodayScreen() {
   const dayKey = useTodayKey()

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { CalendarGrid } from '../features/calendar/CalendarGrid'
-import { DayTasks } from '../features/calendar/DayTasks'
-import { useMonthCounts } from '../features/calendar/useMonthCounts'
-import { useTodayKey } from '../shared/clock/useTodayKey'
-import { parseDayKey } from '../shared/dates/dayKey'
+import { useTodayKey } from '../../shared/clock/useTodayKey'
+import { parseDayKey } from '../../shared/dates/dayKey'
+import { CalendarGrid } from './CalendarGrid'
+import { DayTasks } from './DayTasks'
+import { useMonthCounts } from './useMonthCounts'
 
 export function CalendarScreen() {
   const today = useTodayKey()

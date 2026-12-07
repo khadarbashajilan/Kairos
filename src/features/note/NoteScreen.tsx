@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { useNotes } from '../../data/hooks'
 import {
   deleteNote,
@@ -11,10 +11,22 @@ import { useToast } from '../../shared/toast/ToastProvider'
 export function NoteScreen() {
   const notes = useNotes()
   const { show } = useToast()
+  const panelId = useId()
+  const selectedTrigger = useRef<HTMLButtonElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [visible, setVisible] = useState(true)
+  const [animate, setAnimate] = useState(false)
   const [editing, setEditing] = useState<Note | 'new' | null>(null)
   const selected = notes.find((note) => note.id === selectedId) ?? notes[0]
   const draft = editing === 'new' ? null : editing
+
+  function toggle(noteId: string, pointer: boolean) {
+    if (selected?.id === noteId && visible) selectedTrigger.current?.focus()
+    setAnimate(pointer)
+    setVisible(editing !== null || selected?.id !== noteId || !visible)
+    setSelectedId(noteId)
+    setEditing(null)
+  }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,6 +38,8 @@ export function NoteScreen() {
         draft?.id,
       )
       setSelectedId(note.id)
+      setVisible(true)
+      setAnimate(false)
       setEditing(null)
       show('Note saved')
     } catch (error) {
@@ -51,11 +65,11 @@ export function NoteScreen() {
             <li key={note.id}>
               <button
                 type="button"
+                ref={selected.id === note.id ? selectedTrigger : undefined}
                 aria-current={selected.id === note.id}
-                onClick={() => {
-                  setSelectedId(note.id)
-                  setEditing(null)
-                }}
+                aria-expanded={!editing && selected.id === note.id && visible}
+                aria-controls={editing ? undefined : panelId}
+                onClick={(event) => toggle(note.id, event.detail > 0)}
               >
                 {note.title}
               </button>
@@ -89,8 +103,25 @@ export function NoteScreen() {
           </form>
         </section>
       ) : selected ? (
-        <section className="note">
-          <h2>{selected.title}</h2>
+        <section
+          id={panelId}
+          className="note note-preview"
+          hidden={!visible}
+          data-animate={animate}
+          inert={!visible}
+        >
+          <h2>
+            <button
+              type="button"
+              className="note-title"
+              aria-label={(visible ? 'Hide ' : 'Show ') + selected.title}
+              aria-expanded={visible}
+              aria-controls={panelId}
+              onClick={(event) => toggle(selected.id, event.detail > 0)}
+            >
+              {selected.title}
+            </button>
+          </h2>
           <p className="note-text">{selected.text}</p>
           <div className="row">
             <button type="button" onClick={() => setEditing(selected)}>

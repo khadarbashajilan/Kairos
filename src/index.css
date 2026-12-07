@@ -235,9 +235,45 @@ body {
   resize: vertical;
 }
 
+.note-title {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.note-title:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .note-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.note-preview[hidden] {
+  display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .note-preview[data-animate='true'] {
+    transition:
+      opacity 140ms ease-out,
+      display 140ms allow-discrete;
+  }
+
+  @starting-style {
+    .note-preview[data-animate='true']:not([hidden]) {
+      opacity: 0;
+    }
+  }
 }
 
 @media (max-width: 600px) {

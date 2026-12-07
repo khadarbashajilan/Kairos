@@ -8,7 +8,9 @@ export function UpdateBanner() {
   return (
     <div className="update-banner" role="status">
       <span>
-        {needRefresh ? 'A new version is available.' : 'Ready to work offline.'}
+        {needRefresh
+          ? 'A new version is available. Refreshing clears this session’s notes and tasks.'
+          : 'Ready to work offline.'}
       </span>
       {needRefresh && (
         <button type="button" onClick={() => void applyUpdate()}>

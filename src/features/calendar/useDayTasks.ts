@@ -1,7 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { listDailyTasksByDay } from '../../data/repos/dailyTasksRepo'
+import { useSyncExternalStore } from 'react'
+import { getDailyTasks, subscribeToDailyTasks } from '../../data/repos/dailyTasksRepo'
 
 /** Read-only live list of the tasks created on one day. */
 export function useDayTasks(dayKey: string) {
-  return useLiveQuery(() => listDailyTasksByDay(dayKey), [dayKey], [])
+  const tasks = useSyncExternalStore(subscribeToDailyTasks, getDailyTasks)
+  return tasks.filter((task) => task.dayKey === dayKey)
 }

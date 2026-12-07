@@ -1,20 +1,22 @@
-import { db } from '../db'
+import { createMemoryStore } from '../createMemoryStore'
 import type { Note } from '../types'
 
-export function getNote(id: string): Promise<Note | undefined> {
-  return db.notes.get(id)
-}
+const {
+  getSnapshot: getNotes,
+  subscribe: subscribeToNotes,
+  setSnapshot: setNotes,
+} = createMemoryStore<ReadonlyMap<string, Note>>(new Map())
+
+export { getNotes, subscribeToNotes }
 
 /** Saves the note. Empty text removes it. */
-export async function saveNote(id: string, text: string): Promise<void> {
+export function saveNote(id: string, text: string): void {
+  const notes = new Map(getNotes())
   const value = text.trim()
-  if (!value) {
-    await db.notes.delete(id)
-    return
+  if (value) {
+    notes.set(id, { id, text: value, updatedAt: new Date().toISOString() })
+  } else {
+    notes.delete(id)
   }
-  await db.notes.put({ id, text: value, updatedAt: new Date().toISOString() })
-}
-
-export function countNotes(): Promise<number> {
-  return db.notes.count()
+  setNotes(notes)
 }

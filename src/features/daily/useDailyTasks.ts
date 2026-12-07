@@ -1,47 +1,47 @@
-import { useCallback } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useCallback, useSyncExternalStore } from 'react'
 import {
   addDailyTask,
   deleteDailyTask,
-  listDailyTasksByDay,
+  getDailyTasks,
   putDailyTask,
   setDailyTaskDone,
+  subscribeToDailyTasks,
 } from '../../data/repos/dailyTasksRepo'
 import type { DailyTask } from '../../data/types'
-import { guardWrite } from '../../shared/errors/guardWrite'
 import { useToast } from '../../shared/toast/ToastProvider'
 
-const FALLBACK_ERROR = 'Could not save to this device.'
+const FALLBACK_ERROR = 'Could not save this change.'
 
 export function useDailyTasks(dayKey: string) {
   const { show } = useToast()
-  const tasks = useLiveQuery(() => listDailyTasksByDay(dayKey), [dayKey], [])
+  const allTasks = useSyncExternalStore(subscribeToDailyTasks, getDailyTasks)
+  const tasks = allTasks.filter((task) => task.dayKey === dayKey)
 
-  /** Runs a write. On failure shows an error toast and returns null. */
   const run = useCallback(
-    async <T>(write: () => Promise<T>): Promise<{ value: T } | null> => {
+    (write: () => void): boolean => {
       try {
-        return { value: await guardWrite(write) }
+        write()
+        return true
       } catch (error) {
         show(error instanceof Error ? error.message : FALLBACK_ERROR)
-        return null
+        return false
       }
     },
     [show],
   )
 
   const add = useCallback(
-    async (title: string) => {
+    (title: string) => {
       if (!title.trim()) return
-      if (await run(() => addDailyTask(title, dayKey))) show('Task added')
+      if (run(() => addDailyTask(title, dayKey))) show('Task added')
     },
     [run, show, dayKey],
   )
 
   const toggle = useCallback(
-    async (task: DailyTask) => {
+    (task: DailyTask) => {
       const done = task.status !== 'done'
-      if (await run(() => setDailyTaskDone(task.id, done))) {
+      if (run(() => setDailyTaskDone(task.id, done))) {
         show(done ? 'Task completed' : 'Task reopened')
       }
     },
@@ -49,8 +49,8 @@ export function useDailyTasks(dayKey: string) {
   )
 
   const remove = useCallback(
-    async (task: DailyTask) => {
-      if (await run(() => deleteDailyTask(task.id))) {
+    (task: DailyTask) => {
+      if (run(() => deleteDailyTask(task.id))) {
         show('Task deleted', () => putDailyTask(task))
       }
     },

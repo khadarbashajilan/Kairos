@@ -1,22 +1,19 @@
-import Dexie from 'dexie'
-import { db } from '../db'
+import { createMemoryStore } from '../createMemoryStore'
 import type { DailyTask } from '../types'
+
+const {
+  getSnapshot: getDailyTasks,
+  subscribe: subscribeToDailyTasks,
+  setSnapshot: setDailyTasks,
+} = createMemoryStore<readonly DailyTask[]>([])
+
+export { getDailyTasks, subscribeToDailyTasks }
 
 const nowIso = () => new Date().toISOString()
 
-export async function listDailyTasksByDay(dayKey: string): Promise<DailyTask[]> {
-  const rows = await db.dailyTasks
-    .where('[dayKey+status]')
-    .between([dayKey, Dexie.minKey], [dayKey, Dexie.maxKey])
-    .toArray()
-  return rows.sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-  )
-}
-
-export async function addDailyTask(title: string, dayKey: string): Promise<DailyTask> {
+export function addDailyTask(title: string, dayKey: string): void {
   const ts = nowIso()
-  const task: DailyTask = {
+  putDailyTask({
     id: crypto.randomUUID(),
     title: title.trim(),
     dayKey,
@@ -24,38 +21,32 @@ export async function addDailyTask(title: string, dayKey: string): Promise<Daily
     completedAt: null,
     createdAt: ts,
     updatedAt: ts,
-  }
-  await db.dailyTasks.add(task)
-  return task
-}
-
-export async function setDailyTaskDone(id: string, done: boolean): Promise<void> {
-  await db.dailyTasks.update(id, {
-    status: done ? 'done' : 'open',
-    completedAt: done ? nowIso() : null,
-    updatedAt: nowIso(),
   })
 }
 
-export async function deleteDailyTask(id: string): Promise<void> {
-  await db.dailyTasks.delete(id)
+export function setDailyTaskDone(id: string, done: boolean): void {
+  const ts = nowIso()
+  setDailyTasks(
+    getDailyTasks().map((task) =>
+      task.id === id
+        ? {
+            ...task,
+            status: done ? 'done' : 'open',
+            completedAt: done ? ts : null,
+            updatedAt: ts,
+          }
+        : task,
+    ),
+  )
 }
 
-export async function putDailyTask(task: DailyTask): Promise<void> {
-  await db.dailyTasks.put(task)
+export function deleteDailyTask(id: string): void {
+  setDailyTasks(getDailyTasks().filter((task) => task.id !== id))
 }
 
-/** All tasks whose dayKey is within [startKey, endKey], inclusive. */
-export async function listDailyTasksInRange(
-  startKey: string,
-  endKey: string,
-): Promise<DailyTask[]> {
-  return db.dailyTasks
-    .where('[dayKey+status]')
-    .between([startKey, Dexie.minKey], [endKey, Dexie.maxKey])
-    .toArray()
-}
-
-export function countDailyTasks(): Promise<number> {
-  return db.dailyTasks.count()
+export function putDailyTask(task: DailyTask): void {
+  const tasks = getDailyTasks().filter((entry) => entry.id !== task.id)
+  tasks.push(task)
+  tasks.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+  setDailyTasks(tasks)
 }

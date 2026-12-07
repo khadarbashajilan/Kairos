@@ -1,7 +1,6 @@
 # Kairos
 
-Offline-first task app. React 19 + TypeScript + Vite, Dexie (IndexedDB) as the store.
-No backend, no account, no sync.
+Task and note app built with React, TypeScript, and Vite. Notes and tasks live in memory for the current tab and reset on reload or close.
 
 ## Run
 

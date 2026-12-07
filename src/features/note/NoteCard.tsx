@@ -7,12 +7,10 @@ export function NoteCard() {
   const { text, save } = useNote()
   const [draft, setDraft] = useState<string | null>(null)
 
-  if (text === undefined) return null
-
   const isEditing = draft !== null
 
-  const handleSave = async () => {
-    if (draft !== null && (await save(draft))) setDraft(null)
+  const handleSave = () => {
+    if (draft !== null && save(draft)) setDraft(null)
   }
 
   return (
@@ -36,7 +34,7 @@ export function NoteCard() {
             autoFocus
           />
           <div className="row">
-            <button type="button" onClick={() => void handleSave()}>
+            <button type="button" onClick={handleSave}>
               Save
             </button>
             <button type="button" onClick={() => setDraft(null)}>

@@ -123,10 +123,6 @@ body {
   z-index: 1000;
 }
 
-.storage-bar {
-  width: 100%;
-}
-
 .calendar-header {
   display: flex;
   align-items: center;

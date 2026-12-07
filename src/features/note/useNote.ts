@@ -1,23 +1,20 @@
-import { useCallback } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { getNote, saveNote } from '../../data/repos/notesRepo'
-import { guardWrite } from '../../shared/errors/guardWrite'
+import { useCallback, useSyncExternalStore } from 'react'
+import { getNotes, saveNote, subscribeToNotes } from '../../data/repos/notesRepo'
 import { useToast } from '../../shared/toast/ToastProvider'
 
 const NOTE_ID = 'main'
-const FALLBACK_ERROR = 'Could not save to this device.'
+const FALLBACK_ERROR = 'Could not save this note.'
 
-/** The pinned note. `text` is undefined while loading and '' when empty. */
 export function useNote() {
   const { show } = useToast()
-  const note = useLiveQuery(async () => (await getNote(NOTE_ID)) ?? null, [])
-  const text = note === undefined ? undefined : (note?.text ?? '')
+  const notes = useSyncExternalStore(subscribeToNotes, getNotes)
+  const text = notes.get(NOTE_ID)?.text ?? ''
 
   /** Returns true if the note was saved. */
   const save = useCallback(
-    async (value: string) => {
+    (value: string) => {
       try {
-        await guardWrite(() => saveNote(NOTE_ID, value))
+        saveNote(NOTE_ID, value)
         return true
       } catch (error) {
         show(error instanceof Error ? error.message : FALLBACK_ERROR)

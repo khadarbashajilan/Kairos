@@ -10,7 +10,9 @@ export interface RoutineSchedule {
 
 export interface Routine {
   id: string
+  // The first schedule is the start of the routine. Later entries take effect in date order.
   schedules: readonly RoutineSchedule[]
+  // The routine stops occurring on this date.
   endsOn: string | null
   completedDays: readonly string[]
 }
@@ -99,15 +101,15 @@ export function createRoutine(schedule: RoutineSchedule) {
 export function updateRoutineSchedule(id: string, schedule: RoutineSchedule) {
   const next = validateSchedule(schedule)
   updateRoutine(id, (routine) => {
-    const date = next.effectiveFrom
-    if (routine.endsOn !== null && date >= routine.endsOn) {
+    const effectiveFrom = next.effectiveFrom
+    if (routine.endsOn !== null && effectiveFrom >= routine.endsOn) {
       throw new Error('Choose a start date before this routine ends.')
     }
     // Moving a future routine earlier replaces its original start.
-    const firstDate = routine.schedules[0].effectiveFrom
-    const replacedDate = date < firstDate ? firstDate : date
+    const startsOn = routine.schedules[0].effectiveFrom
+    const dateToReplace = effectiveFrom < startsOn ? startsOn : effectiveFrom
     const schedules = routine.schedules.filter(
-      (entry) => entry.effectiveFrom !== replacedDate,
+      (entry) => entry.effectiveFrom !== dateToReplace,
     )
     schedules.push(next)
     schedules.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))

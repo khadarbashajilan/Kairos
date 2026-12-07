@@ -19,11 +19,12 @@ interface RoutineFormProps {
 export function RoutineForm({ action, today, onClose }: RoutineFormProps) {
   const [error, setError] = useState('')
   const routine = action.kind === 'create' ? undefined : action.routine
-  const start = routine?.schedules[0].effectiveFrom ?? today
-  const firstDate = start > today ? start : today
-  const schedule = routine && getRoutineSchedule(routine, firstDate)
-  const ending = action.kind === 'end'
-  const heading = ending
+  const startsOn = routine?.schedules[0].effectiveFrom ?? today
+  const defaultDate = startsOn > today ? startsOn : today
+  const isEndingRoutine = action.kind === 'end'
+  const earliestDate = isEndingRoutine ? defaultDate : today
+  const schedule = routine && getRoutineSchedule(routine, defaultDate)
+  const heading = isEndingRoutine
     ? 'End routine'
     : action.kind === 'edit'
       ? 'Edit routine'
@@ -57,7 +58,7 @@ export function RoutineForm({ action, today, onClose }: RoutineFormProps) {
     <section aria-labelledby="routine-form-heading">
       <h2 id="routine-form-heading">{heading}</h2>
       <form className="routine-form" onSubmit={submit}>
-        {!ending && (
+        {!isEndingRoutine && (
           <>
             <label>
               Title
@@ -86,19 +87,23 @@ export function RoutineForm({ action, today, onClose }: RoutineFormProps) {
           </>
         )}
         <label>
-          {ending ? 'Ends on' : 'Starts on'}
+          {isEndingRoutine ? 'Ends on' : 'Starts on'}
           <input
             name="date"
             type="date"
-            defaultValue={firstDate}
-            min={ending ? firstDate : today}
+            defaultValue={defaultDate}
+            min={earliestDate}
             required
           />
         </label>
-        {ending && <p className="muted">The routine stops appearing on this date.</p>}
+        {isEndingRoutine && (
+          <p className="muted">The routine stops appearing on this date.</p>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="row">
-          <button type="submit">{ending ? 'Confirm end date' : 'Save routine'}</button>
+          <button type="submit">
+            {isEndingRoutine ? 'Confirm end date' : 'Save routine'}
+          </button>
           <button type="button" onClick={onClose}>
             Cancel
           </button>

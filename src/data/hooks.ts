@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { getDailyTasks, subscribeToDailyTasks } from './repos/dailyTasksRepo'
-import { getNoteText, subscribeToNote } from './repos/notesRepo'
+import { getNotes, subscribeToNotes } from './repos/notesRepo'
 import { getRoutines, getRoutinesForDay, subscribeToRoutines } from './repos/routinesRepo'
 
 export function useDailyTaskSnapshot() {
@@ -11,8 +11,8 @@ export function useTasksForDay(dayKey: string) {
   return useDailyTaskSnapshot().filter((task) => task.dayKey === dayKey)
 }
 
-export function useNoteText() {
-  return useSyncExternalStore(subscribeToNote, getNoteText)
+export function useNotes() {
+  return useSyncExternalStore(subscribeToNotes, getNotes)
 }
 
 export function useRoutineSnapshot() {

@@ -1,57 +1,109 @@
-import { useState } from 'react'
-import { useNote } from './useNote'
-
-const MAX_LENGTH = 2000
+import { useState, type FormEvent } from 'react'
+import { useNotes } from '../../data/hooks'
+import {
+  deleteNote,
+  NOTE_MAX_LENGTH,
+  saveNote,
+  type Note,
+} from '../../data/repos/notesRepo'
+import { useToast } from '../../shared/toast/ToastProvider'
 
 export function NoteScreen() {
-  const { text, save } = useNote()
-  const [draft, setDraft] = useState<string | null>(null)
+  const notes = useNotes()
+  const { show } = useToast()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Note | 'new' | null>(null)
+  const selected = notes.find((note) => note.id === selectedId) ?? notes[0]
+  const draft = editing === 'new' ? null : editing
 
-  const isEditing = draft !== null
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    try {
+      const note = saveNote(
+        String(fields.get('title') ?? ''),
+        String(fields.get('text') ?? ''),
+        draft?.id,
+      )
+      setSelectedId(note.id)
+      setEditing(null)
+      show('Note saved')
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'Could not save this note.')
+    }
+  }
 
-  const handleSave = () => {
-    if (draft === null) return
-    save(draft)
-    setDraft(null)
+  function remove(id: string) {
+    show('Note deleted', deleteNote(id))
   }
 
   return (
     <div>
-      <h1>Note</h1>
-      <section className="note">
-        <div className="note-header">
-          {!isEditing && (
-            <button type="button" onClick={() => setDraft(text)}>
-              {text ? 'Edit' : 'Add'}
-            </button>
-          )}
-        </div>
-
-        {isEditing ? (
-          <>
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              maxLength={MAX_LENGTH}
-              rows={5}
-              aria-label="Note"
-              autoFocus
-            />
-            <div className="row">
-              <button type="button" onClick={handleSave}>
-                Save
+      <h1>Notes</h1>
+      <div className="row">
+        <button type="button" onClick={() => setEditing('new')}>
+          Add note
+        </button>
+      </div>
+      {notes.length > 0 && (
+        <ul className="list note-list" aria-label="Saved notes">
+          {notes.map((note) => (
+            <li key={note.id}>
+              <button
+                type="button"
+                aria-current={selected.id === note.id}
+                onClick={() => {
+                  setSelectedId(note.id)
+                  setEditing(null)
+                }}
+              >
+                {note.title}
               </button>
-              <button type="button" onClick={() => setDraft(null)}>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing ? (
+        <section className="note">
+          <h2>{editing === 'new' ? 'New note' : 'Edit note'}</h2>
+          <form className="note-editor" key={draft?.id ?? 'new'} onSubmit={save}>
+            <label>
+              Note title
+              <input name="title" defaultValue={draft?.title} required />
+            </label>
+            <label>
+              Note text
+              <textarea
+                name="text"
+                rows={5}
+                defaultValue={draft?.text}
+                maxLength={NOTE_MAX_LENGTH}
+              />
+            </label>
+            <div className="row">
+              <button type="submit">Save note</button>
+              <button type="button" onClick={() => setEditing(null)}>
                 Cancel
               </button>
             </div>
-          </>
-        ) : text ? (
-          <p className="note-text">{text}</p>
-        ) : (
-          <p className="muted">No note yet.</p>
-        )}
-      </section>
+          </form>
+        </section>
+      ) : selected ? (
+        <section className="note">
+          <h2>{selected.title}</h2>
+          <p className="note-text">{selected.text}</p>
+          <div className="row">
+            <button type="button" onClick={() => setEditing(selected)}>
+              Edit note
+            </button>
+            <button type="button" onClick={() => remove(selected.id)}>
+              Delete note
+            </button>
+          </div>
+        </section>
+      ) : (
+        <p className="muted">No notes yet.</p>
+      )}
     </div>
   )
 }

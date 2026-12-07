@@ -7,7 +7,7 @@ import { StorageScreen } from '../features/storage/StorageScreen'
 import { UpdateBanner } from '../shared/pwa/UpdateBanner'
 
 const VIEWS = [
-  { id: 'note', label: 'Note', Screen: NoteScreen },
+  { id: 'note', label: 'Notes', Screen: NoteScreen },
   { id: 'today', label: 'Today', Screen: TodayScreen },
   { id: 'routines', label: 'Routines', Screen: RoutinesScreen },
   { id: 'calendar', label: 'Calendar', Screen: CalendarScreen },

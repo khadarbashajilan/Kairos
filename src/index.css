@@ -214,10 +214,18 @@ body {
   border-radius: 6px;
 }
 
-.note-header {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
+.note-editor,
+.note-editor label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.note-list button {
+  overflow-wrap: anywhere;
+}
+
+.note-list button[aria-current='true'] {
+  font-weight: 700;
 }
 
 .note textarea {

@@ -1,8 +1,8 @@
-import { useDailyTaskSnapshot, useNoteText, useRoutineSnapshot } from '../../data/hooks'
+import { useDailyTaskSnapshot, useNotes, useRoutineSnapshot } from '../../data/hooks'
 
 export function StorageScreen() {
   const taskCount = useDailyTaskSnapshot().length
-  const hasNote = useNoteText().length > 0
+  const noteCount = useNotes().length
   const routineCount = useRoutineSnapshot().length
 
   return (
@@ -11,8 +11,8 @@ export function StorageScreen() {
       <section>
         <h2>Current session</h2>
         <p>
-          {taskCount} {taskCount === 1 ? 'task' : 'tasks'} ·{' '}
-          {hasNote ? '1 note' : '0 notes'}
+          {taskCount} {taskCount === 1 ? 'task' : 'tasks'} · {noteCount}{' '}
+          {noteCount === 1 ? 'note' : 'notes'}
         </p>
         <p>
           {routineCount} {routineCount === 1 ? 'routine' : 'routines'}

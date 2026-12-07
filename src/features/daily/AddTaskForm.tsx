@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 interface AddTaskFormProps {
-  onAdd: (title: string) => void | Promise<void>
+  onAdd: (title: string) => boolean
 }
 
 export function AddTaskForm({ onAdd }: AddTaskFormProps) {
@@ -9,10 +9,7 @@ export function AddTaskForm({ onAdd }: AddTaskFormProps) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const value = title.trim()
-    if (!value) return
-    setTitle('')
-    onAdd(value)
+    if (onAdd(title)) setTitle('')
   }
 
   return (
@@ -20,8 +17,9 @@ export function AddTaskForm({ onAdd }: AddTaskFormProps) {
       <input
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Add a task for today"
+        placeholder="Add a task"
         aria-label="New daily task"
+        required
       />
       <button type="submit">Add</button>
     </form>

@@ -1,12 +1,14 @@
 import { useRoutinesForDay, useTasksForDay } from '../../data/hooks'
 import { parseDayKey } from '../../shared/dates/dayKey'
+import { DailyList } from '../daily/DailyList'
 import { RoutineOccurrences } from '../routines/RoutineOccurrences'
 
 interface DayTasksProps {
   dayKey: string
+  today: string
 }
 
-export function DayTasks({ dayKey }: DayTasksProps) {
+export function DayTasks({ dayKey, today }: DayTasksProps) {
   const tasks = useTasksForDay(dayKey)
   const routines = useRoutinesForDay(dayKey)
   const doneCount =
@@ -28,26 +30,7 @@ export function DayTasks({ dayKey }: DayTasksProps) {
         {total - doneCount} open · {doneCount} done
       </p>
 
-      <h3>Tasks</h3>
-      {tasks.length === 0 ? (
-        <p className="muted">No tasks on this day.</p>
-      ) : (
-        <ul className="list">
-          {tasks.map((task) => (
-            <li key={task.id} className={task.status === 'done' ? 'done' : undefined}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={task.status === 'done'}
-                  disabled
-                  readOnly
-                />
-                <span>{task.title}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DailyList key={dayKey} dayKey={dayKey} today={today} showCounts={false} />
       <h3>Routines</h3>
       <RoutineOccurrences occurrences={routines} />
     </section>

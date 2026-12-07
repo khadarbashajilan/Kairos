@@ -7,7 +7,7 @@ export function TodayScreen() {
   return (
     <div>
       <p className="muted">{dayKey}</p>
-      <DailyList dayKey={dayKey} />
+      <DailyList dayKey={dayKey} today={dayKey} />
       <TodayRoutines dayKey={dayKey} />
     </div>
   )

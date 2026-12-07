@@ -40,7 +40,7 @@ export function CalendarScreen() {
         onNextMonth={() => shiftMonth(1)}
         onJumpToToday={jumpToToday}
       />
-      <DayTasks dayKey={selectedDay} />
+      <DayTasks dayKey={selectedDay} today={today} />
     </div>
   )
 }

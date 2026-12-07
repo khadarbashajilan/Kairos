@@ -75,6 +75,15 @@ body {
   padding: 0.4rem;
 }
 
+.task-edit-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.list .task-edit-form label {
+  display: grid;
+}
+
 .routine-form,
 .routine-form label {
   display: grid;

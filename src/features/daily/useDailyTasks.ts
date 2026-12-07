@@ -5,6 +5,7 @@ import {
   deleteDailyTask,
   putDailyTask,
   setDailyTaskDone,
+  updateDailyTask,
 } from '../../data/repos/dailyTasksRepo'
 import type { DailyTask } from '../../data/types'
 import { useToast } from '../../shared/toast/ToastProvider'
@@ -30,10 +31,20 @@ export function useDailyTasks(dayKey: string) {
 
   const add = useCallback(
     (title: string) => {
-      if (!title.trim()) return
-      if (run(() => addDailyTask(title, dayKey))) show('Task added')
+      const saved = run(() => addDailyTask(title, dayKey))
+      if (saved) show('Task added')
+      return saved
     },
     [run, show, dayKey],
+  )
+
+  const edit = useCallback(
+    (id: string, title: string, newDayKey: string) => {
+      const saved = run(() => updateDailyTask(id, title, newDayKey))
+      if (saved) show(newDayKey === dayKey ? 'Task updated' : 'Task moved')
+      return saved
+    },
+    [dayKey, run, show],
   )
 
   const toggle = useCallback(
@@ -55,5 +66,5 @@ export function useDailyTasks(dayKey: string) {
     [run, show],
   )
 
-  return { tasks, add, toggle, remove }
+  return { tasks, add, edit, toggle, remove }
 }

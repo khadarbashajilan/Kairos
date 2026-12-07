@@ -18,7 +18,7 @@ export function AddTaskForm({ onAdd }: AddTaskFormProps) {
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         placeholder="Add a task"
-        aria-label="New daily task"
+        aria-label="New task"
         required
       />
       <button type="submit">Add</button>

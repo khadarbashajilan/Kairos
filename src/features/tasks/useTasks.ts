@@ -1,18 +1,18 @@
 import { useCallback } from 'react'
 import { useTasksForDay } from '../../data/hooks'
 import {
-  addDailyTask,
-  deleteDailyTask,
-  putDailyTask,
-  setDailyTaskDone,
-  updateDailyTask,
-} from '../../data/repos/dailyTasksRepo'
-import type { DailyTask } from '../../data/types'
+  addTask,
+  deleteTask,
+  putTask,
+  setTaskDone,
+  updateTask,
+} from '../../data/repos/tasksRepo'
+import type { Task } from '../../data/types'
 import { useToast } from '../../shared/toast/ToastProvider'
 
 const FALLBACK_ERROR = 'Could not save this change.'
 
-export function useDailyTasks(dayKey: string) {
+export function useTasks(dayKey: string) {
   const { show } = useToast()
   const tasks = useTasksForDay(dayKey)
 
@@ -31,7 +31,7 @@ export function useDailyTasks(dayKey: string) {
 
   const add = useCallback(
     (title: string) => {
-      const saved = run(() => addDailyTask(title, dayKey))
+      const saved = run(() => addTask(title, dayKey))
       if (saved) show('Task added')
       return saved
     },
@@ -40,7 +40,7 @@ export function useDailyTasks(dayKey: string) {
 
   const edit = useCallback(
     (id: string, title: string, newDayKey: string) => {
-      const saved = run(() => updateDailyTask(id, title, newDayKey))
+      const saved = run(() => updateTask(id, title, newDayKey))
       if (saved) show(newDayKey === dayKey ? 'Task updated' : 'Task moved')
       return saved
     },
@@ -48,9 +48,9 @@ export function useDailyTasks(dayKey: string) {
   )
 
   const toggle = useCallback(
-    (task: DailyTask) => {
+    (task: Task) => {
       const done = task.status !== 'done'
-      if (run(() => setDailyTaskDone(task.id, done))) {
+      if (run(() => setTaskDone(task.id, done))) {
         show(done ? 'Task completed' : 'Task reopened')
       }
     },
@@ -58,9 +58,9 @@ export function useDailyTasks(dayKey: string) {
   )
 
   const remove = useCallback(
-    (task: DailyTask) => {
-      if (run(() => deleteDailyTask(task.id))) {
-        show('Task deleted', () => putDailyTask(task))
+    (task: Task) => {
+      if (run(() => deleteTask(task.id))) {
+        show('Task deleted', () => putTask(task))
       }
     },
     [run, show],

@@ -65,7 +65,7 @@ Each goal belongs to a calendar date. The date used for Today, rules for future 
 
 | ID | Requirement |
 | --- | --- |
-| RTN-01 | A user can record and review activities in a daily routine. |
+| RTN-01 | A user can record and review activities in a routine that repeats every day. |
 | RTN-02 | A user can assign a scheduled time to a routine activity and see that time when reviewing the routine. |
 
 Whether routines repeat, how users edit or delete activities, and whether the tracker records completion or missed activities are release decisions.
@@ -110,7 +110,7 @@ The acceptance baseline assumes that the user has already signed in and opened t
 1. Register or sign in and open the personal workspace.
 2. Capture a named note and find it again later.
 3. Add today's goals, then use Calendar to review the work associated with an earlier date.
-4. Record an activity in the daily routine and see its scheduled time.
+4. Record a recurring activity and see its scheduled time.
 5. Continue using the workspace when the connection drops. Reopen on the same device and find the changes saved offline.
 6. Reconnect and open Kairos on a second device. Confirm that the same account shows the updated notes, goals, and routines.
 

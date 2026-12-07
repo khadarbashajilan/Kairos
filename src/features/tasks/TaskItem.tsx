@@ -1,21 +1,21 @@
 import { memo, useState, type FormEvent } from 'react'
-import type { DailyTask } from '../../data/types'
+import type { Task } from '../../data/types'
 
-interface DailyItemProps {
-  task: DailyTask
+interface TaskItemProps {
+  task: Task
   today: string
   onEdit: (id: string, title: string, dayKey: string) => boolean
-  onToggle: (task: DailyTask) => void
-  onRemove: (task: DailyTask) => void
+  onToggle: (task: Task) => void
+  onRemove: (task: Task) => void
 }
 
-export const DailyItem = memo(function DailyItem({
+export const TaskItem = memo(function TaskItem({
   task,
   today,
   onEdit,
   onToggle,
   onRemove,
-}: DailyItemProps) {
+}: TaskItemProps) {
   const done = task.status === 'done'
   const readOnly = task.dayKey < today
   const [editing, setEditing] = useState(false)

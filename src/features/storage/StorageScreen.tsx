@@ -1,7 +1,7 @@
-import { useDailyTaskSnapshot, useNotes, useRoutineSnapshot } from '../../data/hooks'
+import { useTaskSnapshot, useNotes, useRoutineSnapshot } from '../../data/hooks'
 
 export function StorageScreen() {
-  const taskCount = useDailyTaskSnapshot().length
+  const taskCount = useTaskSnapshot().length
   const noteCount = useNotes().length
   const routineCount = useRoutineSnapshot().length
 

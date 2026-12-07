@@ -1,4 +1,4 @@
-export interface DailyTask {
+export interface Task {
   id: string
   title: string
   dayKey: string

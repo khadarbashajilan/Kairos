@@ -8,7 +8,7 @@
 
 ## 1. Objective
 
-Give an individual a private workspace to capture notes, plan one-off targets for a date, and track recurring daily activities. Today shows the current day's plan and progress. In Calendar, the user can pick any date and answer two questions. What did I plan for that day? What did I complete?
+Give an individual a private workspace to capture notes, plan one-off targets for a date, and track activities that repeat every day. Today shows the current day's plan and progress. In Calendar, the user can pick any date and answer two questions. What did I plan for that day? What did I complete?
 
 ## 2. Scope and technology
 
@@ -75,7 +75,7 @@ A target such as “Submit application” appears on one chosen date. A routine 
 | --- | --- | --- |
 | P1-AC-01 | Register, sign in, and sign out | The user opens their workspace after sign-in, loses workspace access after sign-out, and retrieves their data after signing in again. A second account cannot read or modify those records. |
 | P1-AC-02 | Manage multiple notes | The user creates two notes, renames and edits one, and deletes the other. Reopening Notes shows the updated note and confirms the deleted note is gone. |
-| P1-AC-03 | Track a recurring routine | A daily 08:00 routine appears on two consecutive days starting today. Completing today's occurrence leaves tomorrow's occurrence incomplete. |
+| P1-AC-03 | Track a recurring routine | A routine set to repeat at 08:00 appears on two consecutive days starting today. Completing today's occurrence leaves tomorrow's occurrence incomplete. |
 | P1-AC-04 | Change or end a routine | Changing the time from 08:00 to 09:00 affects occurrences from the effective date. Ending the routine removes occurrences from its end date onward. Earlier dates retain their original times and recorded completion states. |
 | P1-AC-05 | Plan and update calendar targets | A target appears on its chosen date. Editing or moving it updates the plan, completing and reopening it changes its status, and deleting it removes it from Calendar. |
 | P1-AC-06 | Review a specific past date | Selecting a past date shows all targets and routine occurrences for that date, with completed and incomplete items visible. An unfinished target stays on its original date. A date with no plan shows an empty state. |
@@ -88,7 +88,7 @@ A target such as “Submit application” appears on one chosen date. A routine 
 | --- | --- |
 | Sign-in and recovery | Confirm the sign-in method and whether email verification and account recovery are required for Phase 1. |
 | Note format | Use plain text as the Phase 1 planning assumption. Confirm whether rich text is required. |
-| Recurrence | Daily recurrence is the Phase 1 planning assumption. Confirm whether users also need selected weekdays. |
+| Recurrence | Phase 1 assumes routines repeat every day. Confirm whether users also need selected weekdays. |
 | Date rules | Confirm the workspace time-zone rule and whether users need to correct completion on past dates. The proposed baseline keeps past dates read-only. |
 | Existing data | Decide whether existing browser-local notes and tasks need to carry forward into the account-based workspace. |
 | Release support | Confirm supported browsers, the release owner, and the target release date. |

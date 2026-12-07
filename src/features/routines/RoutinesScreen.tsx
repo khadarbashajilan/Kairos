@@ -53,7 +53,7 @@ export function RoutinesScreen() {
                     <strong>{schedule.title}</strong>
                   </p>
                   <p className="muted">
-                    Daily ·{' '}
+                    Every day ·{' '}
                     <time dateTime={schedule.startTime}>{schedule.startTime}</time>
                     {'–'}
                     <time dateTime={schedule.endTime}>{schedule.endTime}</time>

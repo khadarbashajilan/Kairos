@@ -1,21 +1,21 @@
 import { AddTaskForm } from './AddTaskForm'
-import { DailyItem } from './DailyItem'
-import { useDailyTasks } from './useDailyTasks'
+import { TaskItem } from './TaskItem'
+import { useTasks } from './useTasks'
 
-interface DailyListProps {
+interface TaskListProps {
   dayKey: string
   today: string
   showCounts?: boolean
 }
 
-export function DailyList({ dayKey, today, showCounts = true }: DailyListProps) {
-  const { tasks, add, edit, toggle, remove } = useDailyTasks(dayKey)
+export function TaskList({ dayKey, today, showCounts = true }: TaskListProps) {
+  const { tasks, add, edit, toggle, remove } = useTasks(dayKey)
   const doneCount = tasks.filter((task) => task.status === 'done').length
   const Heading = showCounts ? 'h2' : 'h3'
 
   return (
     <section>
-      <Heading>{showCounts ? 'Daily' : 'Tasks'}</Heading>
+      <Heading>Tasks</Heading>
       {showCounts && (
         <p className="muted">
           {tasks.length - doneCount} open · {doneCount} done
@@ -31,7 +31,7 @@ export function DailyList({ dayKey, today, showCounts = true }: DailyListProps) 
       ) : (
         <ul className="list">
           {tasks.map((task) => (
-            <DailyItem
+            <TaskItem
               key={task.id}
               task={task}
               today={today}

@@ -1,14 +1,14 @@
 import { dayKeyOf, parseDayKey } from '../../shared/dates/dayKey'
 import { createMemoryStore } from '../createMemoryStore'
-import type { DailyTask } from '../types'
+import type { Task } from '../types'
 
 const {
-  getSnapshot: getDailyTasks,
-  subscribe: subscribeToDailyTasks,
-  setSnapshot: setDailyTasks,
-} = createMemoryStore<readonly DailyTask[]>([])
+  getSnapshot: getTasks,
+  subscribe: subscribeToTasks,
+  setSnapshot: setTasks,
+} = createMemoryStore<readonly Task[]>([])
 
-export { getDailyTasks, subscribeToDailyTasks }
+export { getTasks, subscribeToTasks }
 
 function taskFields(title: string, dayKey: string) {
   const trimmed = title.trim()
@@ -21,14 +21,14 @@ function taskFields(title: string, dayKey: string) {
 }
 
 function getEditableTask(id: string) {
-  const task = getDailyTasks().find((entry) => entry.id === id)
+  const task = getTasks().find((entry) => entry.id === id)
   if (!task) throw new Error('This task is unavailable.')
   if (task.dayKey < dayKeyOf(new Date())) throw new Error('Past tasks are read-only.')
   return task
 }
 
-export function addDailyTask(title: string, dayKey: string): void {
-  putDailyTask({
+export function addTask(title: string, dayKey: string): void {
+  putTask({
     id: crypto.randomUUID(),
     ...taskFields(title, dayKey),
     status: 'open',
@@ -36,22 +36,22 @@ export function addDailyTask(title: string, dayKey: string): void {
   })
 }
 
-export function updateDailyTask(id: string, title: string, dayKey: string): void {
-  putDailyTask({ ...getEditableTask(id), ...taskFields(title, dayKey) })
+export function updateTask(id: string, title: string, dayKey: string): void {
+  putTask({ ...getEditableTask(id), ...taskFields(title, dayKey) })
 }
 
-export function setDailyTaskDone(id: string, done: boolean): void {
-  putDailyTask({ ...getEditableTask(id), status: done ? 'done' : 'open' })
+export function setTaskDone(id: string, done: boolean): void {
+  putTask({ ...getEditableTask(id), status: done ? 'done' : 'open' })
 }
 
-export function deleteDailyTask(id: string): void {
+export function deleteTask(id: string): void {
   getEditableTask(id)
-  setDailyTasks(getDailyTasks().filter((task) => task.id !== id))
+  setTasks(getTasks().filter((task) => task.id !== id))
 }
 
-export function putDailyTask(task: DailyTask): void {
-  const tasks = getDailyTasks().filter((entry) => entry.id !== task.id)
+export function putTask(task: Task): void {
+  const tasks = getTasks().filter((entry) => entry.id !== task.id)
   tasks.push(task)
   tasks.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-  setDailyTasks(tasks)
+  setTasks(tasks)
 }

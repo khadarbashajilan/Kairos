@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { CalendarScreen } from '../features/calendar/CalendarScreen'
 import { TodayScreen } from '../features/daily/TodayScreen'
 import { NoteScreen } from '../features/note/NoteScreen'
+import { RoutinesScreen } from '../features/routines/RoutinesScreen'
 import { StorageScreen } from '../features/storage/StorageScreen'
 import { UpdateBanner } from '../shared/pwa/UpdateBanner'
 
 const VIEWS = [
   { id: 'note', label: 'Note', Screen: NoteScreen },
   { id: 'today', label: 'Today', Screen: TodayScreen },
+  { id: 'routines', label: 'Routines', Screen: RoutinesScreen },
   { id: 'calendar', label: 'Calendar', Screen: CalendarScreen },
   { id: 'storage', label: 'Storage', Screen: StorageScreen },
 ] as const

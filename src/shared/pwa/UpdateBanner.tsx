@@ -9,7 +9,7 @@ export function UpdateBanner() {
     <div className="update-banner" role="status">
       <span>
         {needRefresh
-          ? 'A new version is available. Refreshing clears this session’s notes and tasks.'
+          ? 'A new version is available. Refreshing clears this session’s data.'
           : 'Ready to work offline.'}
       </span>
       {needRefresh && (

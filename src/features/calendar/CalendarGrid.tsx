@@ -64,7 +64,7 @@ export function CalendarGrid({
               type="button"
               className={classes.filter(Boolean).join(' ')}
               aria-pressed={dayKey === selectedDay}
-              aria-label={`${parseDayKey(dayKey).toDateString()}, ${total} tasks`}
+              aria-label={`${parseDayKey(dayKey).toDateString()}, ${total} planned items`}
               onClick={() => onSelect(dayKey)}
             >
               <span>{parseDayKey(dayKey).getDate()}</span>

@@ -1,8 +1,9 @@
-import { useDailyTaskSnapshot, useNoteText } from '../../data/hooks'
+import { useDailyTaskSnapshot, useNoteText, useRoutineSnapshot } from '../../data/hooks'
 
 export function StorageScreen() {
   const taskCount = useDailyTaskSnapshot().length
   const hasNote = useNoteText().length > 0
+  const routineCount = useRoutineSnapshot().length
 
   return (
     <div>
@@ -13,9 +14,10 @@ export function StorageScreen() {
           {taskCount} {taskCount === 1 ? 'task' : 'tasks'} ·{' '}
           {hasNote ? '1 note' : '0 notes'}
         </p>
-        <p className="muted">
-          Reloading or closing this tab clears your notes and tasks.
+        <p>
+          {routineCount} {routineCount === 1 ? 'routine' : 'routines'}
         </p>
+        <p className="muted">Reloading or closing this tab clears this session’s data.</p>
       </section>
     </div>
   )

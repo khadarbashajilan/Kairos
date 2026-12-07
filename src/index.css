@@ -52,6 +52,7 @@ body {
 /* One vertical rhythm for screens and their sections. */
 .main h1,
 .main h2,
+.main h3,
 .main p {
   margin: 0;
 }
@@ -72,6 +73,31 @@ body {
   flex: 1;
   min-width: 0;
   padding: 0.4rem;
+}
+
+.routine-form,
+.routine-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.routine-form {
+  max-width: 24rem;
+}
+
+.routine-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.routine-times input {
+  min-width: 0;
+}
+
+.routine-list li {
+  gap: 1rem;
+  overflow-wrap: anywhere;
 }
 
 .list {

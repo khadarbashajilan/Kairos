@@ -1,8 +1,8 @@
 from alembic import context
-from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
-from config import Settings
+from kairos.config import Settings
+from kairos.db import create_database_engine
 
 
 def run_migrations_offline() -> None:
@@ -13,8 +13,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    database_url = Settings().database_url.get_secret_value()
-    engine = create_engine(database_url, poolclass=NullPool)
+    engine = create_database_engine(Settings(), poolclass=NullPool)
     with engine.connect() as connection:
         context.configure(connection=connection)
 

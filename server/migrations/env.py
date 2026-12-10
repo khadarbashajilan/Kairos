@@ -1,8 +1,8 @@
-from os import environ
-
 from alembic import context
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
+
+from server.config import Settings
 
 
 def run_migrations_offline() -> None:
@@ -13,10 +13,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    database_url = environ.get("DATABASE_URL")
-    if not database_url:
-        raise RuntimeError("Set DATABASE_URL to run migrations against PostgreSQL.")
-
+    database_url = Settings().database_url.get_secret_value()
     engine = create_engine(database_url, poolclass=NullPool)
     with engine.connect() as connection:
         context.configure(connection=connection)

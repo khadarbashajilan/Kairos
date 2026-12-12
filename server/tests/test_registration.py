@@ -46,7 +46,7 @@ class RegistrationTests(TestCase):
                 account = created.json()
                 self.assertEqual(set(account), {"id", "email", "time_zone"})
                 self.assertEqual(account["email"], self.email)
-                self.assertEqual(account["time_zone"], "UTC")
+                self.assertEqual(account["time_zone"], "Asia/Kolkata")
                 with app.state.engine.connect() as connection:
                     password_hash = connection.execute(
                         text("SELECT password_hash FROM users WHERE email = :email"),

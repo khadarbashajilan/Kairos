@@ -12,7 +12,7 @@ time_zones = frozenset(files("tzdata").joinpath("zones").read_text(encoding="utf
 class Registration(BaseModel):
     email: EmailStr
     password: Annotated[SecretStr, Field(min_length=15, max_length=128)]
-    time_zone: Annotated[str, Field(max_length=255)] = "UTC"
+    time_zone: Annotated[str, Field(max_length=255)] = "Asia/Kolkata"
 
     @field_validator("email")
     @classmethod

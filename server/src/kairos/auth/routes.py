@@ -15,7 +15,7 @@ async def get_engine(request: Request) -> Engine:
     return request.app.state.engine
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=Account, status_code=status.HTTP_201_CREATED)
 async def register(
     registration: Registration,
     engine: Annotated[Engine, Depends(get_engine)],

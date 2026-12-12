@@ -23,4 +23,8 @@ dependencies = [
 package = false
 
 [dependency-groups]
-dev = ["httpx2"]
+dev = ["httpx2", "pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

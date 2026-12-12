@@ -22,5 +22,5 @@ Use a disposable PostgreSQL database. From `server/`, set `KAIROS_TEST_DATABASE_
 
 ```sh
 DATABASE_URL="$KAIROS_TEST_DATABASE_URL" uv run --locked alembic upgrade head
-PYTHONPATH=src uv run --locked python -m unittest discover -s tests -v
+uv run --locked pytest -v
 ```

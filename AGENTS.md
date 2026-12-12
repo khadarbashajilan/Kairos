@@ -491,6 +491,27 @@ Cover relevant:
 
 Use the project's existing test framework, preferably pytest for Python when appropriate.
 
+### API Testing Standards
+
+Every new or modified FastAPI endpoint must have meaningful automated pytest coverage.
+
+- Cover successful operations, invalid inputs, authentication, authorization, business rules, boundary conditions and relevant dependency failures.
+- Verify response status codes, response schemas, returned values and relevant database side effects.
+- Verify that failed operations do not introduce unintended state changes.
+- Test cross-user and cross-tenant access where applicable.
+- Use the Arrange-Act-Assert pattern.
+- Use pytest fixtures for reusable test setup.
+- Use pytest parametrization for similar scenarios.
+- Maintain isolated test databases and deterministic test data.
+- Mock external services where appropriate, but do not mock the core behavior being tested.
+- Add regression tests for every reproducible bug fix.
+- Avoid duplicating business logic tests across testing layers unnecessarily.
+- Never write meaningless tests solely to increase coverage.
+- Never weaken assertions to make failing tests pass.
+- Target at least 80% overall code coverage, with stronger coverage for security-sensitive and critical business logic.
+- Determine the number of test cases based on endpoint complexity and risk, not an arbitrary fixed quota.
+- Execute relevant tests and report actual results before declaring implementation complete.
+
 ### Frontend Testing
 
 Cover relevant:

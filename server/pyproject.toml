@@ -23,7 +23,7 @@ dependencies = [
 package = false
 
 [dependency-groups]
-dev = ["httpx2", "pytest"]
+dev = ["httpx2", "pytest", "python-dotenv"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -2,7 +2,7 @@
 
 The backend runs on Python 3.13 and PostgreSQL. Use uv to install the dependencies pinned in `uv.lock`.
 
-From `server/`, set `DATABASE_URL` in the environment or copy `.env.example` to `.env.local` and fill in your PostgreSQL connection details.
+From `server/`, copy `.env.example` to `.env` and fill in your PostgreSQL connection details. The API and Alembic read `DATABASE_URL` from `.env` automatically. Exported settings take precedence.
 
 ```sh
 uv sync --locked
@@ -18,9 +18,16 @@ Before exposing registration publicly, configure the reverse proxy to limit requ
 
 ## Tests
 
-Use a disposable PostgreSQL database. From `server/`, set `KAIROS_TEST_DATABASE_URL` to that database and run:
+Set `KAIROS_TEST_DATABASE_URL` in the same `server/.env` file to a disposable PostgreSQL database. Pytest reads this key automatically. An exported test URL takes precedence.
+
+From `server/`, apply migrations before the first test run and whenever the schema changes:
 
 ```sh
-DATABASE_URL="$KAIROS_TEST_DATABASE_URL" uv run --locked alembic upgrade head
+uv run --locked --env-file .env sh -c 'DATABASE_URL="${KAIROS_TEST_DATABASE_URL:?}" alembic upgrade head'
+```
+
+Run the tests with:
+
+```sh
 uv run --locked pytest -v
 ```

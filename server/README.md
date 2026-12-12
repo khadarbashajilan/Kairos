@@ -14,9 +14,7 @@ The API listens on `127.0.0.1:8080` by default. For development, run `./start.sh
 
 API connections use a 10-second PostgreSQL statement timeout. Set `DATABASE_STATEMENT_TIMEOUT_MS` to tune it. Alembic uses the database's own timeout settings.
 
-Registration defaults to 10 requests per minute per client IP and two concurrent registration operations per worker. Set `REGISTRATION_REQUESTS_PER_MINUTE` and `REGISTRATION_CONCURRENCY` to tune those limits. Rate-limited requests return `429` and requests that hit the concurrency limit return `503`. Both responses include `Retry-After`. For multiple workers or replicas, enforce a shared registration limit at the reverse proxy. If using forwarded client addresses, set Uvicorn's `--forwarded-allow-ips` to the trusted proxy addresses.
-
-For a public deployment, configure the reverse proxy to enforce a request-body size limit before forwarding registration requests. FastAPI parses the body before the in-process registration limiter runs.
+Before exposing registration publicly, configure the reverse proxy to limit request rate, concurrent registration requests, and request-body size.
 
 ## Tests
 

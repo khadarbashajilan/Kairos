@@ -16,8 +16,6 @@ Prioritize:
 6. Performance.
 7. Developer experience.
 
-Working code alone is not sufficient. The implementation must be understandable, testable and appropriate for the actual requirements.
-
 ## 2. Technology Stack
 
 ### Backend
@@ -45,47 +43,36 @@ Working code alone is not sufficient. The implementation must be understandable,
 
 ### General Rules
 
-- Inspect actual dependencies and versions before implementation.
-- Follow the project's existing package manager and tooling.
-- Do not assume every listed technology is installed.
+- Verify installed dependencies and versions. Follow the project's package manager and tooling.
 - Do not replace existing technologies without approval.
 - Consult relevant documentation when uncertain about library APIs.
 - Never invent methods, packages, configuration options or MCP capabilities.
 
 ## 3. Core Engineering Principles
 
-- Keep implementations simple and explicit.
-- Follow KISS, DRY and YAGNI pragmatically.
-- Prefer composition over unnecessary inheritance.
-- Maintain separation of concerns.
-- Avoid premature optimization.
-- Avoid speculative abstractions.
-- Avoid unnecessary design patterns.
-- Prefer readable code over clever code.
-- Reuse existing functionality where appropriate.
-- Do not duplicate business logic.
-- Do not introduce dependencies for problems easily solved using existing tools.
-- Do not overengineer small applications.
-- Introduce complexity only when justified by actual requirements.
+Apply Clean Code principles to changed code. Use the existing architecture and judge size by cohesion and readability. Do not impose function or file length limits.
+
+### Simplicity and Responsibilities
+
+- Apply KISS. Use the simplest design that meets the current requirements. Add complexity only for a concrete need.
+- Apply DRY to shared knowledge. Keep each business rule in one place and reuse existing logic when it has the same contract. Keep superficially similar code separate when the rules change independently.
+- Apply YAGNI. Add abstractions, dependencies, extension points and optimizations only when a current requirement or measured problem justifies them.
+- Apply SOLID at real boundaries. Give each function one cohesive purpose and each module one responsibility or reason to change. Keep behavior and data that change together close.
+- Prefer composition for current variants. Extend existing extension points when they fit. Keep interfaces narrow and caller-focused, and ensure interchangeable implementations preserve the same caller-visible contract.
+- Keep coupling low. Depend on a narrow contract across boundaries that need independent change or substitution. Pass collaborators explicitly and avoid reaching into another module's internals or using hidden mutable globals.
+
+### Naming, Control Flow and Contracts
+
+- Use consistent domain terms across code and contracts. Name values for what they represent and functions for what they do. Include units or state in names when ambiguity is possible.
+- Use guard clauses for invalid input, missing prerequisites and early exits where they reduce nesting and preserve cleanup. Keep the main path readable in order.
+- Make writes, mutations and external calls visible through names and interfaces. Keep calculations and decisions independent of I/O where practical. Avoid hidden writes in reads and predicates.
+- Type public interfaces and boundary data. Express optional values and valid states explicitly, and validate external data before using it as trusted domain data.
+- Document non-obvious decisions, invariants, side effects and caller obligations. Remove comments that restate code and update documentation when contracts change.
+- Examine deep nesting, long parameter lists, flag-driven branches, repeated business rules and pass-through wrappers. Simplify the cause with cohesive inputs or operations. Extract a helper only if it names a distinct operation, reduces complexity or shares a rule.
 
 ## 4. Understand Before Implementing
 
-Before making changes:
-
-- Read relevant repository instructions.
-- Inspect the directory structure.
-- Understand the existing architecture.
-- Identify application entry points.
-- Inspect dependency manifests and lockfiles.
-- Understand existing coding conventions.
-- Identify affected modules and dependencies.
-- Review relevant database models and migrations.
-- Review existing API contracts.
-- Review relevant tests.
-- Inspect the current Git working tree.
-- Preserve existing user changes.
-
-Do not rewrite working functionality simply because another approach is possible.
+Read repository instructions and inspect the project layout, architecture, entry points, conventions, and relevant manifests and lockfiles. Trace the affected modules, dependencies and API contracts. Review relevant tests and follow the database and Git checks below.
 
 Distinguish verified facts from assumptions.
 
@@ -93,100 +80,28 @@ If missing information materially affects correctness, security or architecture,
 
 ## 5. Development Workflow
 
-Follow this workflow for substantial features:
-
-```text
-Requirements
-     |
-     v
-Codebase Investigation
-     |
-     v
-Technical Design
-     |
-     v
-Database Design (if required)
-     |
-     v
-API Contract
-     |
-     v
-Implementation
-     |
-     v
-Testing
-     |
-     v
-Code Review
-     |
-     v
-Final Report
-```
-
-For complex tasks, present a concise implementation plan before editing.
-
-For small, clearly defined tasks, proceed directly without unnecessary planning overhead.
+For substantial features, confirm requirements, investigate the codebase, and present a concise implementation plan covering technical design, data changes and API contracts as applicable. Then implement, test, review and report. Proceed directly for small, clearly defined tasks.
 
 Require explicit approval before destructive operations, major architectural changes or breaking API changes.
 
+### Behavior-Preserving Refactoring
+
+- Refactor within the task scope to solve a specific maintainability problem. Avoid rewriting working code for stylistic preference.
+- Identify behavior callers rely on before editing, including outputs, errors, side effects and compatibility with existing data. Use existing tests to establish a baseline, or add characterization coverage for affected behavior when needed.
+- Keep refactoring steps small and distinguish them from requested behavior changes in the diff. Re-run relevant checks and verify the same observable behavior after each coherent change.
+
 ## 6. Backend Architecture
 
-Maintain clear boundaries between application responsibilities.
-
-A typical request lifecycle may look like:
-
-```text
-HTTP Request
-     |
-     v
-Middleware
-     |
-     v
-FastAPI Router
-     |
-     v
-Validation / Dependencies
-     |
-     v
-Business Logic
-     |
-     v
-Persistence / External Services
-     |
-     v
-Response Schema
-     |
-     v
-HTTP Response
-```
-
-Responsibilities:
-
-- Routers handle HTTP-specific concerns.
-- Schemas define input and output contracts.
-- Services contain business logic when separation is useful.
-- Models represent database entities.
-- Persistence components handle database operations.
-- Dependencies manage shared resources and request-scoped concerns.
-- Configuration modules manage application settings.
-
-Do not force every application to use every architectural layer.
-
-For simple CRUD operations, avoid unnecessary service or repository wrappers.
-
-Follow the existing project structure unless a change is explicitly justified.
+- Keep HTTP, business rules, persistence and configuration responsibilities distinct within the existing structure. Schemas define API contracts and database models represent persisted entities.
+- Keep simple CRUD direct. Extract a service or persistence component when it gives shared rules, transaction logic or complex queries a clear home. Skip layers that only forward calls.
 
 ## 7. FastAPI Guidelines
 
 - Use appropriate HTTP methods and status codes.
-- Define explicit request and response schemas.
-- Use Pydantic for input validation.
-- Use response models to prevent accidental exposure of internal fields.
-- Use dependency injection for shared resources.
+- Use Pydantic request schemas for input validation and explicit response models to prevent accidental exposure of internal fields.
+- Declare shared and request-scoped resources with FastAPI dependencies. Pass the resources needed by business logic through typed parameters.
 - Use APIRouter to organize related endpoints.
-- Keep route handlers focused on HTTP concerns.
-- Maintain consistent API naming conventions.
-- Use typed function signatures.
+- Use typed route signatures and consistent API names. Keep HTTP request handling and error translation in routes or HTTP exception handlers. Keep reusable business rules independent of FastAPI request and response objects.
 - Use application lifespan handlers for shared resource initialization and cleanup.
 - Maintain useful OpenAPI documentation.
 - Do not return sensitive internal information.
@@ -474,30 +389,17 @@ Do not add vector databases or complex retrieval pipelines without an actual req
 
 - Use functional components and hooks.
 - Follow existing React and TypeScript conventions.
-- Keep components focused on clear responsibilities.
-- Prefer composition over excessive configuration.
-- Avoid unnecessarily large components.
-- Extract reusable logic when meaningful.
-- Avoid unnecessary global state.
-- Avoid redundant and derived state.
-- Use effects only when synchronization with external systems is required.
-- Follow React hook rules.
-- Avoid unnecessary memoization.
-- Use stable and appropriate list keys.
-- Clean up subscriptions, timers and event listeners.
+- Keep components focused on a coherent UI responsibility. Compose components with focused props. Extract a custom hook for shared or cohesive stateful behavior when it clarifies ownership or lifecycle.
+- Keep state with its nearest owner and lift it only when consumers need to share it. Derive values during render when possible and keep render logic free of side effects.
+- Put interaction-driven work in event handlers. Use effects for external synchronization, follow hook rules and clean up subscriptions, timers and event listeners.
+- Use stable keys tied to item identity and memoize only when there is a demonstrated need.
 - Preserve existing routing and application structure.
 - Do not introduce a new state management library without justification.
 
 ## 16. TypeScript Guidelines
 
-- Maintain meaningful type safety.
-- Avoid unnecessary use of `any`.
-- Use `unknown` for untrusted values when appropriate.
-- Define explicit types for important data contracts.
-- Avoid unsafe type assertions.
-- Keep frontend types aligned with backend schemas.
-- Do not suppress compiler errors merely to complete implementation.
-- Use runtime validation where static types cannot guarantee correctness.
+- Give component props, shared hook interfaces and API payloads explicit types. Represent distinct states with discriminated unions when combinations of optional fields or flags would allow invalid states.
+- Use `unknown` for untrusted values and narrow or validate them at runtime before use. Resolve compiler errors without weakening types through unnecessary `any`, unsafe assertions or suppression.
 - Preserve existing TypeScript configuration unless changes are necessary.
 
 ## 17. UI Development and Obsidian UI MCP
@@ -557,33 +459,7 @@ Never leave users with an unexplained blank screen.
 
 ## 18. Frontend and Backend Integration
 
-```text
-React Component
-      |
-      v
-Hook / API Client
-      |
-      v
-HTTP Request
-      |
-      v
-FastAPI Endpoint
-      |
-      v
-Business Logic
-      |
-      v
-Database / External Service
-      |
-      v
-API Response
-      |
-      v
-UI State Update
-```
-
-- Maintain a consistent API client strategy.
-- Avoid duplicating request configuration.
+- Use the existing API client strategy and keep shared request configuration in one place.
 - Use environment-based API URLs.
 - Handle authentication consistently.
 - Handle failed requests explicitly.
@@ -644,33 +520,9 @@ Use existing testing tools.
 
 ## 20. Bug Fixing Workflow
 
-```text
-Reported Bug
-     |
-     v
-Reproduce
-     |
-     v
-Investigate Root Cause
-     |
-     v
-Implement Minimal Fix
-     |
-     v
-Add Regression Test
-     |
-     v
-Verify Behavior
-```
-
-- Investigate the actual root cause.
-- Do not fix symptoms without understanding the underlying issue.
-- Identify the affected code path.
-- Use logs, tests and runtime evidence.
-- Avoid unrelated refactoring.
-- Preserve existing expected behavior.
-- Explain why the bug occurred.
-- Report whether reproduction and verification succeeded.
+- Reproduce the bug and trace the root cause using logs, tests and runtime evidence.
+- Apply the smallest fix that addresses the cause and preserves existing expected behavior. Add a regression test and verify it.
+- Explain the cause and report whether reproduction and verification succeeded.
 
 ## 21. Performance
 
@@ -765,14 +617,10 @@ For production deployment, consider:
 
 - Inspect Git status before making changes.
 - Preserve existing uncommitted changes.
-- Keep modifications focused on the requested task.
-- Avoid unrelated formatting changes.
-- Avoid unnecessary file renaming.
-- Do not revert user changes.
+- Keep changes focused on the task. Avoid unrelated formatting and unnecessary renames.
 - Do not commit or push unless explicitly requested.
 - Do not rewrite Git history without approval.
 - Never use destructive Git commands without explicit permission.
-- Review the final diff before completing the task.
 - Do not modify generated files manually when they should be regenerated.
 
 ## 26. Dependency Management
@@ -792,7 +640,7 @@ Do not install packages globally without explicit permission.
 
 ## 27. Code Review
 
-Review implementation changes before declaring completion.
+Review the final diff before declaring completion.
 
 Evaluate:
 
@@ -806,10 +654,8 @@ Evaluate:
 - Error handling.
 - API compatibility.
 - Performance.
-- Maintainability.
 - Test coverage.
 - Accessibility.
-- Unnecessary complexity.
 
 For each significant finding, provide:
 
@@ -822,6 +668,13 @@ For each significant finding, provide:
 Prioritize actual defects over subjective style preferences.
 
 Do not invent findings.
+
+### Clean Code Verification
+
+- Trace affected paths from entry point to result. Check that names use consistent domain terms, responsibilities are cohesive and both success and failure paths are easy to follow.
+- Verify that dependencies and side effects are visible, boundary types express valid states, and comments describe the actual behavior and constraints.
+- Check for duplicated rules, avoidable nesting and speculative abstractions. Require a current use for new layers, interfaces or options.
+- Confirm refactors preserve observable behavior with relevant checks. Identify any intentional contract changes explicitly.
 
 ## 28. Developer Ownership and Learning
 

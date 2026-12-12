@@ -6,7 +6,6 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from kairos.auth.limits import RegistrationLimits
 from kairos.auth.routes import router as auth_router
 from kairos.config import Settings
 from kairos.db import check_database_schema, create_database_engine
@@ -22,10 +21,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         await run_in_threadpool(check_database_schema, engine)
         app.state.engine = engine
-        app.state.registration_limits = RegistrationLimits(
-            requests_per_minute=settings.registration_requests_per_minute,
-            concurrency=settings.registration_concurrency,
-        )
         yield
     finally:
         await run_in_threadpool(engine.dispose)

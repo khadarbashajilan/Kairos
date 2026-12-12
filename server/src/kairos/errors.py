@@ -3,7 +3,7 @@ import logging
 from fastapi import Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 
 logger = logging.getLogger(__name__)
@@ -22,7 +22,12 @@ async def validation_error(_request: Request, error: RequestValidationError) -> 
 
 
 async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
-    logger.error("Database operation failed (%s).", type(error).__name__)
+    sqlstate = getattr(error.orig, "sqlstate", None) if isinstance(error, DBAPIError) else None
+    logger.error(
+        "Database operation failed (%s, SQLSTATE %s).",
+        type(error).__name__,
+        sqlstate or "unavailable",
+    )
     return JSONResponse(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"detail": "Database temporarily unavailable."},

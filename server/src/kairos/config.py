@@ -1,6 +1,7 @@
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import PositiveInt, SecretStr
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,5 +17,6 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr
+    database_statement_timeout_ms: Annotated[int, Field(gt=0, le=2_147_483_647)] = 10_000
     registration_requests_per_minute: PositiveInt = 10
     registration_concurrency: PositiveInt = 2

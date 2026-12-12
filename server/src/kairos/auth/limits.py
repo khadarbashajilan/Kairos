@@ -22,14 +22,15 @@ class RequestWindow:
 
 class RegistrationLimits:
     def __init__(self, requests_per_minute: int, concurrency: int) -> None:
-        self.requests_per_minute = requests_per_minute
-        self.windows: OrderedDict[str, RequestWindow] = OrderedDict()
-        self.capacity = CapacityLimiter(concurrency)
+        self._requests_per_minute = requests_per_minute
+        self._windows: OrderedDict[str, RequestWindow] = OrderedDict()
+        self._capacity = CapacityLimiter(concurrency)
 
     @contextmanager
     def reserve(self, client: str) -> Iterator[None]:
+        """Hold a worker slot while a registration is in progress."""
         try:
-            self.capacity.acquire_nowait()
+            self._capacity.acquire_nowait()
         except WouldBlock:
             raise HTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -41,23 +42,26 @@ class RegistrationLimits:
             self._count_request(client)
             yield
         finally:
-            self.capacity.release()
+            self._capacity.release()
 
     def _count_request(self, client: str) -> None:
         now = monotonic()
-        while self.windows:
-            oldest = next(iter(self.windows.values()))
+        # Windows expire in insertion order because all have the same lifetime.
+        while self._windows:
+            oldest = next(iter(self._windows.values()))
             if oldest.expires_at > now:
                 break
-            self.windows.popitem(last=False)
+            self._windows.popitem(last=False)
 
-        window = self.windows.get(client)
+        window = self._windows.get(client)
         if window is None:
-            if len(self.windows) >= MAX_CLIENTS:
-                self._rate_limited(next(iter(self.windows.values())).expires_at - now)
-            window = self.windows[client] = RequestWindow(now + WINDOW_SECONDS)
+            if len(self._windows) >= MAX_CLIENTS:
+                oldest = next(iter(self._windows.values()))
+                self._rate_limited(oldest.expires_at - now)
+            window = RequestWindow(now + WINDOW_SECONDS)
+            self._windows[client] = window
 
-        if window.count >= self.requests_per_minute:
+        if window.count >= self._requests_per_minute:
             self._rate_limited(window.expires_at - now)
         window.count += 1
 

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app import app
 from kairos.auth.schemas import Account
@@ -20,6 +20,7 @@ class RegistrationTests(TestCase):
     def setUp(self) -> None:
         self.enterContext(patch.dict(os.environ, {
             "DATABASE_URL": os.environ["KAIROS_TEST_DATABASE_URL"],
+            "DATABASE_STATEMENT_TIMEOUT_MS": "10000",
             "REGISTRATION_REQUESTS_PER_MINUTE": "10",
             "REGISTRATION_CONCURRENCY": "2",
         }))
@@ -66,6 +67,21 @@ class RegistrationTests(TestCase):
             TestClient(app),
         ):
             self.fail("The API started against an unmigrated database.")
+
+    def test_database_statement_timeout_and_connection_recovery(self) -> None:
+        with (
+            patch.dict(os.environ, {"DATABASE_STATEMENT_TIMEOUT_MS": "100"}),
+            TestClient(app),
+        ):
+            engine = app.state.engine
+            with self.assertRaises(DBAPIError) as raised, engine.connect() as connection:
+                connection.execute(text("SELECT pg_sleep(1)"))
+            self.assertEqual(raised.exception.orig.sqlstate, "57014")
+
+            with engine.connect() as connection:
+                timeout = connection.execute(text("SHOW statement_timeout")).scalar_one()
+                self.assertEqual(timeout, "100ms")
+                self.assertEqual(connection.execute(text("SELECT 1")).scalar_one(), 1)
 
     def test_validate_email_after_lowercasing(self) -> None:
         domain = ".".join(["a" * 60, "b" * 60, uuid4().hex + "c" * 8, "com"])

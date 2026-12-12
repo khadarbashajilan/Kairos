@@ -16,13 +16,15 @@ from kairos.errors import database_error, validation_error
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
-    engine = create_database_engine(settings)
+    engine = create_database_engine(
+        settings, statement_timeout_ms=settings.database_statement_timeout_ms
+    )
     try:
         await run_in_threadpool(check_database_schema, engine)
         app.state.engine = engine
         app.state.registration_limits = RegistrationLimits(
-            settings.registration_requests_per_minute,
-            settings.registration_concurrency,
+            requests_per_minute=settings.registration_requests_per_minute,
+            concurrency=settings.registration_concurrency,
         )
         yield
     finally:

@@ -1,36 +1,18 @@
 import logging
-import os
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app import app
 from kairos.auth.schemas import Account
-from kairos.config import ENV_FILE
-    
 
 REGISTER = "/api/auth/register"
-
-
-@pytest.fixture
-def database_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point the app at the test database for the duration of the test."""
-    database_url = os.environ.get("KAIROS_TEST_DATABASE_URL")
-    if not database_url:
-        database_url = dotenv_values(ENV_FILE).get("KAIROS_TEST_DATABASE_URL")
-
-    if not database_url:
-        pytest.fail("Set KAIROS_TEST_DATABASE_URL or add it to server/.env.", pytrace=False)
-
-    monkeypatch.setenv("DATABASE_URL", database_url)
-    monkeypatch.setenv("DATABASE_STATEMENT_TIMEOUT_MS", "10000")
 
 
 @pytest.fixture

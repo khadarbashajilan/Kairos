@@ -15,12 +15,15 @@ from kairos.errors import database_error, validation_error
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
+    if settings.auth_allowed_origin is not None and settings.auth_jwt_signing_key is None:
+        raise RuntimeError("Set AUTH_JWT_SIGNING_KEY to enable login.")
     engine = create_database_engine(
         settings, statement_timeout_ms=settings.database_statement_timeout_ms
     )
     try:
         await run_in_threadpool(check_database_schema, engine)
         app.state.engine = engine
+        app.state.settings = settings
         yield
     finally:
         await run_in_threadpool(engine.dispose)

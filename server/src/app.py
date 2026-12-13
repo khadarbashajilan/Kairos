@@ -1,3 +1,5 @@
+"""FastAPI application setup and shared resource lifecycle."""
+
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -14,6 +16,7 @@ from kairos.errors import database_error, validation_error
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Validate startup configuration and release the database pool on shutdown."""
     settings = Settings()
     if settings.auth_allowed_origin is not None and settings.auth_jwt_signing_key is None:
         raise RuntimeError("Set AUTH_JWT_SIGNING_KEY to enable login.")

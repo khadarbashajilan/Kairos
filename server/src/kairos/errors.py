@@ -1,3 +1,5 @@
+"""Translate validation and database failures into safe HTTP responses."""
+
 import logging
 
 from fastapi import Request, status
@@ -10,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+    """Return field validation errors with submitted values omitted."""
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={
@@ -22,6 +25,7 @@ async def validation_error(_request: Request, error: RequestValidationError) -> 
 
 
 async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
+    """Log the database error type and SQLSTATE and return a generic 503 response."""
     sqlstate = getattr(error.orig, "sqlstate", None) if isinstance(error, DBAPIError) else None
     logger.error(
         "Database operation failed (%s, SQLSTATE %s).",

@@ -1,3 +1,5 @@
+"""PostgreSQL engine configuration and startup migration checks."""
+
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -16,6 +18,7 @@ def create_database_engine(
     poolclass: type[Pool] | None = None,
     statement_timeout_ms: int | None = None,
 ) -> Engine:
+    """Build a PostgreSQL engine with an optional per-connection statement timeout."""
     engine = create_engine(
         settings.database_url.get_secret_value(),
         poolclass=poolclass,
@@ -28,6 +31,7 @@ def create_database_engine(
 
     @event.listens_for(engine, "connect")
     def set_statement_timeout(connection: Connection, _entry: ConnectionPoolEntry) -> None:
+        """Set the statement timeout when the pool opens a PostgreSQL connection."""
         # Commit the session setting so pool rollbacks leave it in effect.
         with connection.transaction(), connection.cursor() as cursor:
             cursor.execute(
@@ -39,6 +43,7 @@ def create_database_engine(
 
 
 def check_database_schema(engine: Engine) -> None:
+    """Raise a startup error if the database is unreachable or behind the code's migrations."""
     config = Config(str(SERVER_ROOT / "alembic.ini"))
     migrations = ScriptDirectory.from_config(config)
     expected_heads = set(migrations.get_heads())

@@ -11,6 +11,7 @@ from uuid import uuid4
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from pwdlib import PasswordHash
 from pydantic import ValidationError
 from sqlalchemy import text
 
@@ -42,7 +43,7 @@ def credentials(
     """Register a fresh account and remove it after the login test."""
     payload = {
         "email": f"login-{uuid4().hex}@example.com".upper(),
-        "password": " login-test-password ",
+        "password": " login-test-password1! ",
     }
     try:
         response = client.post("/api/auth/register", json=payload)
@@ -104,6 +105,25 @@ def test_login_sets_cookie_after_storing_session(
 
     assert str(session.user_id) == account["id"]
     assert session.expires_at == datetime.fromtimestamp(claims["exp"], UTC)
+
+
+def test_existing_password_can_still_sign_in(
+    client: TestClient, credentials: dict[str, str]
+) -> None:
+    """Allow a password stored before the registration rules changed."""
+    password = "legacyaccountpassword"
+    password_hash = PasswordHash.recommended().hash(password)
+    email = credentials["email"].lower()
+    with app.state.engine.begin() as connection:
+        connection.execute(
+            text("UPDATE users SET password_hash = :password_hash WHERE email = :email"),
+            {"email": email, "password_hash": password_hash},
+        )
+
+    response = client.post(LOGIN, json={"email": email, "password": password}, headers={"Origin": ORIGIN})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["email"] == email
 
 
 def test_startup_rejects_login_configuration_without_a_key() -> None:

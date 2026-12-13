@@ -2,6 +2,7 @@
 
 from importlib.resources import files
 from typing import Annotated
+from unicodedata import category
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, SecretStr, TypeAdapter, field_validator
@@ -22,8 +23,26 @@ class AccountEmail(BaseModel):
 
 
 class Registration(AccountEmail):
-    password: Annotated[SecretStr, Field(min_length=15, max_length=128)]
+    password: Annotated[
+        SecretStr,
+        Field(
+            min_length=8,
+            max_length=128,
+            description="Include at least one digit and one punctuation mark or symbol.",
+        ),
+    ]
     time_zone: Annotated[str, Field(max_length=255)] = "Asia/Kolkata"
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, password: SecretStr) -> SecretStr:
+        """Require a decimal digit and a punctuation or symbol character."""
+        value = password.get_secret_value()
+        if not any(character.isdecimal() for character in value):
+            raise ValueError("Include at least one digit in the password.")
+        if not any(category(character).startswith(("P", "S")) for character in value):
+            raise ValueError("Include at least one special character, such as ! or @.")
+        return password
 
     @field_validator("time_zone")
     @classmethod

@@ -29,7 +29,7 @@ def payload() -> dict[str, str]:
     """Build a valid sign-up request with a unique uppercase email."""
     return {
         "email": f"registration-{uuid4().hex}@example.com".upper(),
-        "password": "integration-test-password",
+        "password": "kairos1!",
     }
 
 
@@ -125,6 +125,39 @@ def test_validate_portable_time_zone_and_redact_password(
     assert "test!" not in response.text
     invalid_fields = {issue["loc"][-1] for issue in response.json()["detail"]}
     assert invalid_fields == {"password", "time_zone"}
+
+
+@pytest.mark.parametrize(
+    ("password", "error"),
+    [
+        ("kairo1!", "too_short"),
+        ("a" * 127 + "1!", "too_long"),
+        ("only-letters-and-punctuation!", "value_error"),
+        ("onlylettersanddigits1", "value_error"),
+        ("only letters and digits1", "value_error"),
+    ],
+)
+def test_register_rejects_password_outside_policy(
+    client: TestClient,
+    payload: dict[str, str],
+    delete_test_account: Callable[[str], None],
+    password: str,
+    error: str,
+) -> None:
+    """Reject invalid passwords without echoing them or creating an account."""
+    email = payload["email"].lower()
+    response = client.post(REGISTER, json={**payload, "password": password})
+
+    try:
+        assert response.status_code == 422, response.text
+        [issue] = response.json()["detail"]
+        assert issue["loc"] == ["body", "password"]
+        assert issue["type"] == error
+        assert password not in response.text
+        assert account_count(email) == 0
+    finally:
+        if response.status_code == 201:
+            delete_test_account(email)
 
 
 def test_roll_back_if_account_response_validation_fails(

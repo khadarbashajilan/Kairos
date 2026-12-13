@@ -1,4 +1,4 @@
-"""add auth storage"""
+"""Add password hash and session storage for authentication."""
 
 import sqlalchemy as sa
 from alembic import op
@@ -11,6 +11,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Add password hashes to users and create the indexed session table."""
     op.add_column("users", sa.Column("password_hash", sa.Text(), nullable=True))
     op.create_table(
         "auth_sessions",
@@ -28,5 +29,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Remove the session table and user password hashes."""
     op.drop_table("auth_sessions")
     op.drop_column("users", "password_hash")

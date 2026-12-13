@@ -11,6 +11,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Create users, notes, tasks, and routine tables with their constraints."""
     op.create_table(
         "users",
         sa.Column(
@@ -171,6 +172,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Drop the initial tables in foreign-key dependency order."""
     op.drop_table("routine_completions")
     op.drop_table("routine_schedules")
     op.drop_table("routines")

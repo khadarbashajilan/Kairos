@@ -1,3 +1,5 @@
+"""Configure how Alembic generates SQL and applies migrations to PostgreSQL."""
+
 from alembic import context
 from sqlalchemy.pool import NullPool
 
@@ -6,6 +8,7 @@ from kairos.db import create_database_engine
 
 
 def run_migrations_offline() -> None:
+    """Generate migration SQL using the PostgreSQL dialect."""
     context.configure(dialect_name="postgresql", literal_binds=True)
 
     with context.begin_transaction():
@@ -13,6 +16,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    """Apply migrations to the configured PostgreSQL database and release the engine."""
     engine = create_database_engine(Settings(), poolclass=NullPool)
     try:
         with engine.connect() as connection:

@@ -1,5 +1,7 @@
+"""Integration tests for registration and database error handling."""
+
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from uuid import uuid4
@@ -40,7 +42,9 @@ def account_count(email: str) -> int:
         ).scalar_one()
 
 
-def test_register_and_reject_duplicate(client: TestClient, payload: dict[str, str]) -> None:
+def test_register_and_reject_duplicate(
+    client: TestClient, payload: dict[str, str], delete_test_account: Callable[[str], None]
+) -> None:
     """Verify concurrent sign-ups create one account with defaults and a hashed password."""
     email = payload["email"].lower()
     try:
@@ -64,8 +68,7 @@ def test_register_and_reject_duplicate(client: TestClient, payload: dict[str, st
             ).scalar_one()
         assert password_hash.startswith("$argon2id$")
     finally:
-        with app.state.engine.begin() as connection:
-            connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
+        delete_test_account(email)
 
 
 def test_startup_refuses_a_database_without_migrations(database_env: None) -> None:

@@ -1,11 +1,20 @@
 """Request and response schemas for the authentication API."""
 
 from importlib.resources import files
+from re import fullmatch
 from typing import Annotated
 from unicodedata import category
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, SecretStr, TypeAdapter, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    EmailStr,
+    Field,
+    SecretStr,
+    TypeAdapter,
+    field_validator,
+)
 
 
 email_address = TypeAdapter(EmailStr)
@@ -22,27 +31,30 @@ class AccountEmail(BaseModel):
         return email_address.validate_python(email.lower())
 
 
-class Registration(AccountEmail):
-    password: Annotated[
-        SecretStr,
-        Field(
-            min_length=8,
-            max_length=128,
-            description="Include at least one digit and one punctuation mark or symbol.",
-        ),
-    ]
-    time_zone: Annotated[str, Field(max_length=255)] = "Asia/Kolkata"
+def validate_new_password(password: SecretStr) -> SecretStr:
+    """Require a decimal digit and a punctuation or symbol character."""
+    value = password.get_secret_value()
+    if not any(character.isdecimal() for character in value):
+        raise ValueError("Include at least one digit in the password.")
+    if not any(category(character).startswith(("P", "S")) for character in value):
+        raise ValueError("Include at least one special character, such as ! or @.")
+    return password
 
-    @field_validator("password")
-    @classmethod
-    def validate_password(cls, password: SecretStr) -> SecretStr:
-        """Require a decimal digit and a punctuation or symbol character."""
-        value = password.get_secret_value()
-        if not any(character.isdecimal() for character in value):
-            raise ValueError("Include at least one digit in the password.")
-        if not any(category(character).startswith(("P", "S")) for character in value):
-            raise ValueError("Include at least one special character, such as ! or @.")
-        return password
+
+NewPassword = Annotated[
+    SecretStr,
+    Field(
+        min_length=8,
+        max_length=128,
+        description="Include at least one digit and one punctuation mark or symbol.",
+    ),
+    AfterValidator(validate_new_password),
+]
+
+
+class Registration(AccountEmail):
+    password: NewPassword
+    time_zone: Annotated[str, Field(max_length=255)] = "Asia/Kolkata"
 
     @field_validator("time_zone")
     @classmethod
@@ -55,6 +67,23 @@ class Registration(AccountEmail):
 
 class Login(AccountEmail):
     password: Annotated[SecretStr, Field(min_length=1, max_length=128)]
+
+
+class PasswordResetRequest(AccountEmail):
+    pass
+
+
+class PasswordReset(BaseModel):
+    token: Annotated[SecretStr, Field(min_length=96, max_length=96)]
+    password: NewPassword
+
+    @field_validator("token")
+    @classmethod
+    def validate_token(cls, token: SecretStr) -> SecretStr:
+        """Require the lowercase hexadecimal format used by reset links."""
+        if not fullmatch(r"[0-9a-f]{96}", token.get_secret_value()):
+            raise ValueError("Enter a valid password reset token.")
+        return token
 
 
 class Account(BaseModel):

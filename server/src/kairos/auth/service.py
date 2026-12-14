@@ -4,11 +4,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
+from uuid import UUID
 
 import jwt
+from pydantic import SecretStr
 from pwdlib import PasswordHash
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from kairos.auth.schemas import Account, Login, Registration
 
@@ -26,6 +28,9 @@ _FIND_ACCOUNT = text("""
     SELECT id, email, time_zone, password_hash
     FROM users WHERE email = :email
 """)
+_LOCK_ACCOUNT_PASSWORD = text("""
+    SELECT password_hash FROM users WHERE id = :user_id FOR NO KEY UPDATE
+""")
 _REVOKE_SESSION = text("DELETE FROM auth_sessions WHERE token_hash = :token_hash")
 _INSERT_SESSION = text("""
     INSERT INTO auth_sessions (token_hash, user_id, expires_at)
@@ -39,12 +44,17 @@ class LoginSession:
     token: str = field(repr=False)
 
 
+def hash_password(password: SecretStr) -> str:
+    """Return a password hash suitable for storing with the account."""
+    return _password_hasher.hash(password.get_secret_value())
+
+
 def create_account(engine: Engine, registration: Registration) -> Account | None:
     """Save a new account with a hashed password or return None for a duplicate email."""
     values = {
         "email": registration.email,
         "time_zone": registration.time_zone,
-        "password_hash": _password_hasher.hash(registration.password.get_secret_value()),
+        "password_hash": hash_password(registration.password),
     }
 
     with engine.begin() as connection:
@@ -56,8 +66,13 @@ def create_account(engine: Engine, registration: Registration) -> Account | None
         return Account.model_validate(account)
 
 
-def _authenticate_account(engine: Engine, login: Login) -> Account | None:
-    """Return the public account details only when the stored password matches."""
+def lock_account_password(connection: Connection, user_id: UUID) -> str | None:
+    """Serialize session creation with password changes for the same account."""
+    return connection.execute(_LOCK_ACCOUNT_PASSWORD, {"user_id": user_id}).scalar_one_or_none()
+
+
+def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] | None:
+    """Return the account and verified hash so session creation can recheck it."""
     with engine.connect() as connection:
         result = connection.execute(_FIND_ACCOUNT, {"email": login.email})
         account_row = result.mappings().one_or_none()
@@ -70,7 +85,7 @@ def _authenticate_account(engine: Engine, login: Login) -> Account | None:
     if account_row is None or stored_hash is None or not password_matches:
         return None
 
-    return Account.model_validate(account_row)
+    return Account.model_validate(account_row), stored_hash
 
 
 def create_login_session(
@@ -82,9 +97,10 @@ def create_login_session(
     previous_token: str | None,
 ) -> LoginSession | None:
     """Issue and store a session after authentication, replacing the presented session."""
-    account = _authenticate_account(engine, login)
-    if account is None:
+    authenticated = _authenticate_account(engine, login)
+    if authenticated is None:
         return None
+    account, verified_hash = authenticated
 
     issued_at = datetime.now(UTC).replace(microsecond=0)
     expires_at = issued_at + timedelta(seconds=ttl_seconds)
@@ -100,6 +116,8 @@ def create_login_session(
 
     # Roll back revocation if inserting the replacement session fails.
     with engine.begin() as connection:
+        if lock_account_password(connection, account.id) != verified_hash:
+            return None
         if previous_token:
             previous_token_hash = sha256(previous_token.encode()).digest()
             connection.execute(_REVOKE_SESSION, {"token_hash": previous_token_hash})

@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from app import app
-from kairos.config import Settings
+from kairos.config import SMTPSettings, Settings
 
 
 LOGIN = "/api/auth/login"
@@ -126,12 +126,13 @@ def test_existing_password_can_still_sign_in(
     assert response.json()["email"] == email
 
 
-def test_startup_rejects_login_configuration_without_a_key() -> None:
+def test_startup_rejects_login_configuration_without_a_key(smtp_settings: SMTPSettings) -> None:
     """Reject startup when an allowed login origin has no signing key."""
     settings = Settings(
         database_url="postgresql+psycopg://localhost/kairos_test",
         auth_allowed_origin=ORIGIN,
         auth_jwt_signing_key=None,
+        smtp=smtp_settings,
         _env_file=None,
     )
 
@@ -143,13 +144,14 @@ def test_startup_rejects_login_configuration_without_a_key() -> None:
         pass
 
 
-def test_settings_reject_and_redact_a_malformed_signing_key() -> None:
+def test_settings_reject_and_redact_a_malformed_signing_key(smtp_settings: SMTPSettings) -> None:
     """Report an invalid key format without including the key in the error."""
     invalid_key = "invalid-test-key"
     with pytest.raises(ValidationError, match="64 hexadecimal characters") as raised:
         Settings(
             database_url="postgresql+psycopg://localhost/kairos_test",
             auth_jwt_signing_key=invalid_key,
+            smtp=smtp_settings,
             _env_file=None,
         )
 

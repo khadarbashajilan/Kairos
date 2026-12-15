@@ -16,6 +16,54 @@ API connections use a 10-second PostgreSQL statement timeout. Set `DATABASE_STAT
 
 Before exposing registration publicly, configure the reverse proxy to limit request rate, concurrent registration requests, and request-body size.
 
+## Docker
+
+Install Docker with the Compose plugin and run the commands below from `server/`.
+
+The API requires PostgreSQL. By default, `docker compose up -d` starts only the API.
+
+- **Local development.** Enable the `local-db` profile when you want Compose to run PostgreSQL for you.
+- **Production.** Leave the `local-db` profile off and set `DATABASE_URL` to your existing or managed PostgreSQL instance. Apply Alembic migrations before starting the API.
+
+### Start with a fresh local database
+
+1. Run `cp .env.example .env` if you don't already have an `.env` file.
+2. Generate a password with `openssl rand -hex 32` and set it as `POSTGRES_PASSWORD` in `.env`. Set `DATABASE_URL` to `postgresql+psycopg://kairos:<password>@db:5432/kairos` using the same password. Fill in the `SMTP__*` settings.
+3. Build the images, wait for PostgreSQL, apply the migrations, and start the API.
+
+   ```sh
+   docker compose --profile local-db build
+   docker compose --profile local-db up -d --wait db
+   docker compose --profile local-db run --rm api alembic upgrade head
+   docker compose --profile local-db up -d --wait
+   ```
+
+4. Open [the API docs](http://127.0.0.1:8080/docs). PostgreSQL is reachable from the API as `db` and stores data in the Compose project's `postgres_data` volume. To stop both services and keep the data, run `docker compose --profile local-db stop`.
+
+### Connect to an existing database
+
+1. If you don't already have an `.env` file, run `cp .env.example .env`.
+2. In `.env`, fill in `DATABASE_URL` and the `SMTP__*` settings. If PostgreSQL is in another container on the Compose network, use its container name in the URL. If PostgreSQL is reachable through the Docker host gateway, use `host.docker.internal`.
+3. Build the image, apply the migrations, and start the API.
+
+   ```sh
+   docker compose build
+   docker compose run --rm api alembic upgrade head
+   docker compose up -d
+   ```
+
+4. Open [the API docs](http://127.0.0.1:8080/docs) or run `docker compose ps` to check the container status.
+
+Docker checks `GET /health`. The endpoint returns HTTP `200` with `{"status":"ok"}` when the API can serve requests. PostgreSQL and the migration revision are checked at startup.
+
+Use `docker compose logs -f api` to follow the API logs and `docker compose down` to stop it. If host port 8080 is in use, add `KAIROS_API_PORT=8081` to `.env` and open the docs on port 8081. API code is copied into the image, so run `docker compose up -d --build` after changing it. If the change includes a migration, repeat step 3.
+
+If password reset is enabled, run the scheduled mailer with the same image and settings.
+
+```sh
+docker compose run --rm api python -m kairos.auth.password_reset_mail
+```
+
 ## Login
 
 `POST /api/auth/login` accepts a JSON email and password and returns the account with an HS256-signed JWT in a secure, `HttpOnly` cookie. The existing PostgreSQL session table stores the token digest for session rotation.
@@ -23,6 +71,10 @@ Before exposing registration publicly, configure the reverse proxy to limit requ
 To enable login, set `AUTH_ALLOWED_ORIGIN` to the exact browser origin, including the scheme and any non-default port. Generate `AUTH_JWT_SIGNING_KEY` with `openssl rand -hex 32` and save it in the server's secret configuration. Use the same key across API instances in a deployment. Startup rejects login configuration with a missing key. Requests with a missing or different `Origin` receive `403`. With no configured origin, registration remains available.
 
 Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for login request rate, concurrency, and request-body size.
+
+## Logout
+
+`POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If PostgreSQL cannot revoke the session, the API returns `503` and keeps the cookie available for retry.
 
 ## Password reset
 

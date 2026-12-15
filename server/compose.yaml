@@ -1,0 +1,27 @@
+services:
+  api:
+    container_name: kairos-api
+    build:
+      context: .
+      target: api
+    image: kairos-api
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${KAIROS_API_PORT:-8080}:8080"
+
+  db:
+    profiles: [local-db]
+    build:
+      context: .
+      target: database
+    environment:
+      POSTGRES_USER: kairos
+      POSTGRES_DB: kairos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

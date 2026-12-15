@@ -1,4 +1,4 @@
-"""Account persistence, password verification, and login session creation."""
+"""Account persistence, password verification, and session management."""
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -88,6 +88,17 @@ def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] |
     return Account.model_validate(account_row), stored_hash
 
 
+def _delete_session(connection: Connection, token: str) -> None:
+    token_hash = sha256(token.encode()).digest()
+    connection.execute(_REVOKE_SESSION, {"token_hash": token_hash})
+
+
+def revoke_session(engine: Engine, token: str) -> None:
+    """Delete the session for the presented token, if it still exists."""
+    with engine.begin() as connection:
+        _delete_session(connection, token)
+
+
 def create_login_session(
     engine: Engine,
     login: Login,
@@ -119,8 +130,7 @@ def create_login_session(
         if lock_account_password(connection, account.id) != verified_hash:
             return None
         if previous_token:
-            previous_token_hash = sha256(previous_token.encode()).digest()
-            connection.execute(_REVOKE_SESSION, {"token_hash": previous_token_hash})
+            _delete_session(connection, previous_token)
         connection.execute(
             _INSERT_SESSION,
             {

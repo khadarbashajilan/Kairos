@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from kairos.auth.password_reset import queue_password_reset, reset_password
 from kairos.auth.schemas import Account, Login, PasswordReset, PasswordResetRequest, Registration
-from kairos.auth.service import create_account, create_login_session
+from kairos.auth.service import create_account, create_login_session, revoke_session
 from kairos.config import Settings
 
 
@@ -89,6 +89,31 @@ async def login(
         samesite="lax",
     )
     return session.account
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses={
+        403: {"description": "Untrusted request origin."},
+        503: {"description": "Database temporarily unavailable."},
+    },
+)
+async def logout(
+    engine: Annotated[Engine, Depends(get_engine)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    origin: Annotated[str | None, Header()] = None,
+    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+) -> Response:
+    """Revoke the current session and expire its browser cookie."""
+    require_auth_origin(settings, origin)
+    if token:
+        await run_in_threadpool(revoke_session, engine, token)
+
+    response = Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+    return response
 
 
 async def get_password_reset_key(

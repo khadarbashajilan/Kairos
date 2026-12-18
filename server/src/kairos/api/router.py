@@ -1,0 +1,14 @@
+"""Assemble the public API routes."""
+
+from fastapi import APIRouter
+
+from kairos.api.routes import accounts, health, password_reset, sessions
+
+auth_router = APIRouter(prefix="/api/auth", tags=["auth"])
+auth_router.include_router(accounts.router)
+auth_router.include_router(sessions.router)
+auth_router.include_router(password_reset.router)
+
+router = APIRouter()
+router.include_router(auth_router)
+router.include_router(health.router)

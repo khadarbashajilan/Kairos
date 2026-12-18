@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app import app
 from kairos.config import Settings
-from test_login import COOKIE, LOGIN, ORIGIN, client, credentials, session_hashes
+from tests.utils.auth import COOKIE, LOGIN, ORIGIN, session_hashes
 
 
 LOGOUT = "/api/auth/logout"

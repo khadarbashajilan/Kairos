@@ -27,7 +27,7 @@ A slow synchronous call made directly on the event-loop thread occupies
 that thread until the call returns.
 
 In Kairos, the registration route awaits the account creation worker.
-See server/src/kairos/auth/routes.py, in register().
+See server/src/kairos/api/routes/accounts.py, in register().
 
 ## Quick recall
 

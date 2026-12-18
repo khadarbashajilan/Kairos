@@ -71,4 +71,4 @@ The signature protects the token's claims. The stored SHA-256 hash
 identifies the session row. The cookie carries the token.
 
 See server/src/kairos/auth/service.py and
-server/src/kairos/auth/routes.py.
+server/src/kairos/api/routes/sessions.py.

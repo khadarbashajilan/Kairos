@@ -16,6 +16,22 @@ API connections use a 10-second PostgreSQL statement timeout. Set `DATABASE_STAT
 
 Before exposing registration publicly, configure the reverse proxy to limit request rate, concurrent registration requests, and request-body size.
 
+## Code layout
+
+| Path | What belongs here |
+| --- | --- |
+| `src/app.py` | FastAPI entry point, startup, shutdown, and exception handler registration. |
+| `src/kairos/api/router.py` | Route groups, shared URL prefixes, and OpenAPI tags. |
+| `src/kairos/api/routes/` | HTTP handlers for health, accounts, sessions, and password recovery. |
+| `src/kairos/api/dependencies.py` | Request access to application resources and trusted-origin checks. |
+| `src/kairos/auth/` | Account schemas, authentication transactions, password recovery, and its mail worker. |
+| `tests/api/routes/` | HTTP behavior grouped by endpoint or workflow. |
+| `tests/core/` | Configuration, startup, and database connection behavior. |
+| `tests/jobs/` | Mail worker delivery, retries, and concurrency. |
+| `tests/utils/` | Helpers shared across test modules. Pytest discovers shared fixtures in `tests/conftest.py`. |
+
+Run a single group from `server/` with, for example, `uv run --locked pytest tests/api/routes`.
+
 ## Docker
 
 Install Docker with the Compose plugin and run the commands below from `server/`.

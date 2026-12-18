@@ -1,14 +1,17 @@
 """Shared fixtures for backend integration tests."""
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from uuid import uuid4
 
 import pytest
 from dotenv import dotenv_values
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
 from kairos.config import ENV_FILE, SMTPSettings
+from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS
 
 
 @pytest.fixture
@@ -56,3 +59,43 @@ def delete_test_account() -> Callable[[str], None]:
             )
 
     return delete_account
+
+
+@pytest.fixture
+def client(database_env: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Start the app with an HTTPS origin, signing key, and short session lifetime."""
+    monkeypatch.setenv("AUTH_ALLOWED_ORIGIN", ORIGIN)
+    monkeypatch.setenv("AUTH_JWT_SIGNING_KEY", SIGNING_KEY)
+    monkeypatch.setenv("AUTH_SESSION_TTL_SECONDS", str(TTL_SECONDS))
+    with TestClient(app, base_url=ORIGIN) as client:
+        yield client
+
+
+@pytest.fixture
+def credentials(
+    client: TestClient, delete_test_account: Callable[[str], None]
+) -> Iterator[dict[str, str]]:
+    """Register a fresh account and remove it after the login test."""
+    payload = {
+        "email": f"login-{uuid4().hex}@example.com".upper(),
+        "password": " login-test-password1! ",
+    }
+    try:
+        response = client.post("/api/auth/register", json=payload)
+        assert response.status_code == 201, response.text
+        yield payload
+    finally:
+        delete_test_account(payload["email"])
+
+
+@pytest.fixture
+def reset_credentials(
+    client: TestClient, delete_test_account: Callable[[str], None]
+) -> Iterator[dict[str, str]]:
+    payload = {"email": f"reset-{uuid4().hex}@example.com", "password": "old-test-password1!"}
+    response = client.post("/api/auth/register", json=payload)
+    assert response.status_code == 201, response.text
+    try:
+        yield payload
+    finally:
+        delete_test_account(payload["email"])

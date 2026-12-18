@@ -2,15 +2,13 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from kairos.auth.routes import router as auth_router
+from kairos.api.router import router
 from kairos.config import Settings
 from kairos.db import check_database_schema, create_database_engine
 from kairos.errors import database_error, validation_error
@@ -35,16 +33,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Kairos API", lifespan=lifespan)
-app.include_router(auth_router)
+app.include_router(router)
 app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(SQLAlchemyError, database_error)
-
-
-class HealthStatus(BaseModel):
-    status: Literal["ok"]
-
-
-@app.get("/health", tags=["health"])
-async def health() -> HealthStatus:
-    """Report that the API is serving HTTP requests."""
-    return HealthStatus(status="ok")

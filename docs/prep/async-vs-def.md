@@ -27,7 +27,7 @@ account = await run_in_threadpool(create_account, engine, registration)
 
 In Kairos, register() is an async route and create_account() is a
 regular function that hashes the password and writes to PostgreSQL.
-See server/src/kairos/auth/routes.py and server/src/kairos/auth/service.py.
+See server/src/kairos/api/routes/accounts.py and server/src/kairos/auth/service.py.
 
 ## Quick recall
 

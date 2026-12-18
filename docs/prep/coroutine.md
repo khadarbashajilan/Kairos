@@ -53,7 +53,7 @@ await run_in_threadpool(create_account, engine, registration)
 register() resumes with the account
 ```
 
-See server/src/kairos/auth/routes.py, in register().
+See server/src/kairos/api/routes/accounts.py, in register().
 
 ## Quick recall
 

@@ -1,4 +1,4 @@
-"""Integration tests for registration and database error handling."""
+"""Account registration API behavior."""
 
 import logging
 from collections.abc import Callable, Iterator
@@ -9,10 +9,11 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
 from kairos.auth.schemas import Account
+
 
 REGISTER = "/api/auth/register"
 
@@ -69,34 +70,6 @@ def test_register_and_reject_duplicate(
         assert password_hash.startswith("$argon2id$")
     finally:
         delete_test_account(email)
-
-
-def test_startup_refuses_a_database_without_migrations(database_env: None) -> None:
-    """Verify startup fails when the database reports no applied migration."""
-    with (
-        patch("kairos.db.MigrationContext.get_current_heads", return_value=()),
-        pytest.raises(RuntimeError, match="Database schema is out of date"),
-        TestClient(app),
-    ):
-        pass
-
-
-def test_database_statement_timeout_and_connection_recovery(
-    database_env: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Verify PostgreSQL cancels a slow query and the next query succeeds."""
-    monkeypatch.setenv("DATABASE_STATEMENT_TIMEOUT_MS", "100")
-
-    with TestClient(app):
-        engine = app.state.engine
-        with pytest.raises(DBAPIError) as raised, engine.connect() as connection:
-            connection.execute(text("SELECT pg_sleep(1)"))
-        assert raised.value.orig.sqlstate == "57014"
-
-        with engine.connect() as connection:
-            timeout = connection.execute(text("SHOW statement_timeout")).scalar_one()
-            assert timeout == "100ms"
-            assert connection.execute(text("SELECT 1")).scalar_one() == 1
 
 
 def test_validate_email_after_lowercasing(client: TestClient, payload: dict[str, str]) -> None:
@@ -185,7 +158,7 @@ def test_hide_database_parameters_and_return_generic_error(
     assert payload["password"] not in str(raised.value)
 
     with (
-        patch("kairos.auth.routes.create_account", side_effect=raised.value),
+        patch("kairos.api.routes.accounts.create_account", side_effect=raised.value),
         caplog.at_level(logging.ERROR, logger="kairos.errors"),
     ):
         response = client.post(REGISTER, json=payload)

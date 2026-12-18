@@ -26,7 +26,7 @@ create_account without parentheses so the worker can call it.
 run_in_threadpool hands off the work. await lets the route pause while
 the result is pending. The browser waits for the registration response.
 
-See server/src/kairos/auth/routes.py, in register().
+See server/src/kairos/api/routes/accounts.py, in register().
 
 ## Quick recall
 

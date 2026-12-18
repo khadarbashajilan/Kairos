@@ -57,5 +57,5 @@ separate reset token.
 - The signature travels with the JWT.
 - The stored hash identifies the session row.
 
-See server/src/kairos/config.py, auth/service.py, auth/routes.py,
+See server/src/kairos/config.py, auth/service.py, api/routes/sessions.py,
 and auth/password_reset.py. The auth files are under server/src/kairos/.

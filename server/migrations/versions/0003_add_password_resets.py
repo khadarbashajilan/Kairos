@@ -20,6 +20,7 @@ def upgrade() -> None:
         sa.Column("nonce", sa.Uuid(), nullable=False, unique=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("delivery_pending", sa.Boolean(), nullable=False),
+        sa.Column("delivery_lease_until", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_index(
         "password_resets_pending_delivery_idx",

@@ -93,7 +93,7 @@ Run this command every minute from `server/` using your scheduler:
 PYTHONPATH=src uv run --locked --no-dev python -m kairos.auth.password_reset_mail
 ```
 
-Each run processes queued emails until no pending email is available. Each email gets one delivery attempt. If SMTP reports failure, the request is cleared and the user can submit a new one. If the delivery process stops after claiming an email, the request expires at its original 30-minute deadline. Monitor the command's exit status and configure proxy request rate, concurrency, and body-size limits on both endpoints before exposing them publicly.
+Each run claims available emails for two minutes at a time. If a worker stops before recording delivery, a subsequent run can reclaim the request after the lease expires and send the same link until its original 30-minute deadline. If SMTP accepted the message before the interruption, the user may receive the same single-use link twice. A reported SMTP failure clears the worker's current request so the user can submit a new one. Monitor the command's exit status and configure proxy request rate, concurrency, and body-size limits on both endpoints before exposing them publicly.
 
 ## Tests
 

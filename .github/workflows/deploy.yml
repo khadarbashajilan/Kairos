@@ -6,7 +6,44 @@ on:
   pull_request:
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: kairos_test
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kairos_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      KAIROS_TEST_DATABASE_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/kairos_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: server/.python-version
+      - run: python -m pip install uv==0.12.23
+      - run: uv sync --locked
+      - name: Apply migrations to the test database
+        run: DATABASE_URL="$KAIROS_TEST_DATABASE_URL" uv run --locked alembic upgrade head
+        env:
+          SMTP__HOST: smtp.kairos.test
+          SMTP__SENDER: accounts@example.com
+          SMTP__USERNAME: test-user
+          SMTP__PASSWORD: ci-only
+      - run: uv run --locked pytest -q
+
   check-and-deploy:
+    needs: backend
     runs-on: ubuntu-latest
     permissions:
       contents: read

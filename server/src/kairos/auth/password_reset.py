@@ -15,7 +15,7 @@ _QUEUE_RESET = text("""
     SELECT id, :nonce, now() + interval '30 minutes', true FROM users WHERE email = :email
     ON CONFLICT (user_id) DO UPDATE SET
         nonce = excluded.nonce, expires_at = excluded.expires_at,
-        delivery_pending = excluded.delivery_pending
+        delivery_pending = excluded.delivery_pending, delivery_lease_until = NULL
     WHERE password_resets.expires_at <= clock_timestamp()
 """)
 _FIND_RESET = text("""

@@ -26,17 +26,24 @@ _CLAIM_DELIVERY = text("""
         SELECT user_id, nonce
         FROM password_resets
         WHERE delivery_pending AND expires_at > now()
+          AND (delivery_lease_until IS NULL OR delivery_lease_until <= now())
         ORDER BY expires_at, user_id
         LIMIT 1
         FOR UPDATE SKIP LOCKED
     )
     UPDATE password_resets AS reset
-    SET delivery_pending = false
+    SET delivery_lease_until = now() + interval '2 minutes'
     FROM pending JOIN users ON users.id = pending.user_id
     WHERE reset.user_id = pending.user_id
-    RETURNING pending.nonce, users.email
+    RETURNING pending.nonce, users.email, reset.delivery_lease_until
 """)
-_DELETE_FAILED_DELIVERY = text("DELETE FROM password_resets WHERE nonce = :nonce")
+_MARK_DELIVERED = text("""
+    UPDATE password_resets SET delivery_pending = false, delivery_lease_until = NULL
+    WHERE nonce = :nonce AND delivery_lease_until = :lease_until
+""")
+_DELETE_FAILED_DELIVERY = text("""
+    DELETE FROM password_resets WHERE nonce = :nonce AND delivery_lease_until = :lease_until
+""")
 
 
 def send_reset_email(settings: SMTPSettings, recipient: str, reset_url: str) -> None:
@@ -66,7 +73,7 @@ def send_reset_email(settings: SMTPSettings, recipient: str, reset_url: str) -> 
 
 
 def deliver_pending_resets(engine: Engine, delivery: PasswordResetDelivery) -> bool:
-    """Attempt each available email once and report whether all attempts succeeded."""
+    """Deliver available requests, reclaiming any abandoned delivery leases."""
     with engine.begin() as connection:
         connection.execute(_DELETE_EXPIRED)
 
@@ -77,14 +84,19 @@ def deliver_pending_resets(engine: Engine, delivery: PasswordResetDelivery) -> b
         if pending is None:
             break
 
+        claim = {"nonce": pending.nonce, "lease_until": pending.delivery_lease_until}
         token = make_reset_token(pending.nonce, delivery.signing_key)
         try:
             send_reset_email(delivery.smtp, pending.email, f"{delivery.reset_page_url}#token={token}")
         except (OSError, SMTPException) as error:
             logger.error("Password reset email delivery failed (%s).", type(error).__name__)
-            with engine.begin() as connection:
-                connection.execute(_DELETE_FAILED_DELIVERY, {"nonce": pending.nonce})
+            result_statement = _DELETE_FAILED_DELIVERY
             all_delivered = False
+        else:
+            result_statement = _MARK_DELIVERED
+        # A delayed worker must only finalize its own claim.
+        with engine.begin() as connection:
+            connection.execute(result_statement, claim)
     return all_delivered
 
 

@@ -240,6 +240,58 @@ def test_failed_smtp_delivery_requires_a_new_request_and_keeps_error_private(
     assert response.status_code == 400
 
 
+def test_interrupted_delivery_retries_same_link_after_lease_expires(
+    client: TestClient, credentials: dict[str, str]
+) -> None:
+    email = credentials["email"]
+    assert client.post(FORGOT, json={"email": email}, headers=HEADERS).status_code == 202
+    with patch("kairos.auth.password_reset_mail.send_reset_email", side_effect=SystemExit) as stopped:
+        with pytest.raises(SystemExit):
+            deliver()
+    original_url = stopped.call_args.args[-1]
+
+    with patch("kairos.auth.password_reset_mail.send_reset_email") as send:
+        assert deliver()
+        send.assert_not_called()
+        with app.state.engine.begin() as connection:
+            connection.execute(text("""
+                UPDATE password_resets SET delivery_lease_until = now() - interval '1 second'
+                FROM users WHERE users.id = password_resets.user_id AND users.email = :email
+            """), {"email": email})
+        assert deliver()
+        send.assert_called_once()
+        assert send.call_args.args[-1] == original_url
+        assert deliver()
+        send.assert_called_once()
+    response = client.post(
+        RESET, json={"token": token_from_link(original_url), "password": NEW_PASSWORD}, headers=HEADERS
+    )
+    assert response.status_code == 204
+
+
+def test_late_smtp_failure_preserves_reclaimed_delivery(
+    client: TestClient, credentials: dict[str, str]
+) -> None:
+    email = credentials["email"]
+    assert client.post(FORGOT, json={"email": email}, headers=HEADERS).status_code == 202
+
+    def retry_before_reporting_failure(_smtp: SMTPSettings, recipient: str, url: str) -> None:
+        with app.state.engine.begin() as connection:
+            connection.execute(text("""
+                UPDATE password_resets SET delivery_lease_until = now() - interval '1 second'
+                FROM users WHERE users.id = password_resets.user_id AND users.email = :email
+            """), {"email": recipient})
+        with patch("kairos.auth.password_reset_mail.send_reset_email") as retry:
+            assert deliver()
+            retry.assert_called_once_with(_smtp, recipient, url)
+        raise SMTPServerDisconnected()
+
+    with patch("kairos.auth.password_reset_mail.send_reset_email", side_effect=retry_before_reporting_failure) as send:
+        assert not deliver()
+    token = token_from_link(send.call_args.args[-1])
+    assert client.post(RESET, json={"token": token, "password": NEW_PASSWORD}, headers=HEADERS).status_code == 204
+
+
 def test_overlapping_delivery_runs_send_each_email_once(
     client: TestClient, credentials: dict[str, str]
 ) -> None:

@@ -1,10 +1,13 @@
-"""Account-owned note creation, listing, and retrieval."""
+"""Account-owned note reads and writes."""
 
 import json
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app import app
 
 from tests.utils.auth import LOGIN, ORIGIN
 
@@ -85,3 +88,65 @@ def test_invalid_read_parameters(signed_in: TestClient) -> None:
     for query in [{"limit": 0}, {"limit": 101}, {"offset": -1}]:
         assert signed_in.get(NOTES, params=query).status_code == 422
     assert signed_in.get(f"{NOTES}/invalid-id").status_code == 422
+
+
+def test_edit_and_delete_independently(signed_in: TestClient) -> None:
+    original = {"title": "Original", "text": "Draft"}
+    keep = signed_in.post(NOTES, json=original, headers=HEADERS).json()
+    discard = signed_in.post(NOTES, json=original, headers=HEADERS).json()
+    keep_path = f"{NOTES}/{keep['id']}"
+    discard_path = f"{NOTES}/{discard['id']}"
+    timestamps = text("SELECT created_at, updated_at FROM notes WHERE id = :id")
+    with app.state.engine.connect() as connection:
+        before = connection.execute(timestamps, {"id": keep["id"]}).one()
+
+    edited = {"title": "Renamed", "text": ""}
+    saved = signed_in.put(keep_path, json=edited, headers=HEADERS)
+    assert saved.status_code == 200
+    expected = {"id": keep["id"], **edited}
+    assert saved.json() == expected
+    with app.state.engine.connect() as connection:
+        after = connection.execute(timestamps, {"id": keep["id"]}).one()
+    assert after.created_at == before.created_at
+    assert after.updated_at > before.updated_at
+    assert signed_in.get(discard_path).json() == discard
+
+    deleted = signed_in.delete(discard_path, headers=HEADERS)
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert signed_in.delete(discard_path, headers=HEADERS).status_code == 404
+    assert signed_in.get(discard_path).status_code == 404
+    assert signed_in.get(keep_path).json() == expected
+    assert signed_in.get(NOTES).json() == [{"id": keep["id"], "title": "Renamed"}]
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_write_requires_owner_and_origin(
+    signed_in: TestClient, credentials: dict[str, str], reset_credentials: dict[str, str], method: str
+) -> None:
+    note = signed_in.post(NOTES, json={"title": "Private", "text": "Draft"}, headers=HEADERS).json()
+    path = f"{NOTES}/{note['id']}"
+    payload = {"title": "Changed", "text": ""} if method == "PUT" else None
+
+    for headers in [{}, {"Origin": "https://other.test"}]:
+        assert signed_in.request(method, path, headers=headers, json=payload).status_code == 403
+    signed_in.cookies.clear()
+    assert signed_in.request(method, path, headers=HEADERS, json=payload).status_code == 401
+    assert signed_in.post(LOGIN, json=reset_credentials, headers=HEADERS).status_code == 200
+    for target in [path, f"{NOTES}/{uuid4()}"]:
+        response = signed_in.request(method, target, headers=HEADERS, json=payload)
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Note not found."}
+    assert signed_in.request(method, f"{NOTES}/invalid", headers=HEADERS, json=payload).status_code == 422
+
+    signed_in.cookies.clear()
+    assert signed_in.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
+    assert signed_in.get(path).json() == note
+
+
+def test_invalid_edit_preserves_note(signed_in: TestClient) -> None:
+    note = signed_in.post(NOTES, json={"title": "Private", "text": "Draft"}, headers=HEADERS).json()
+    path = f"{NOTES}/{note['id']}"
+    for invalid in [{"title": "Renamed"}, {"title": " ", "text": ""}]:
+        assert signed_in.put(path, json=invalid, headers=HEADERS).status_code == 422
+    assert signed_in.get(path).json() == note

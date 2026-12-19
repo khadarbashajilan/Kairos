@@ -17,6 +17,8 @@ EDITOR_WHITESPACE = (
 
 
 class NoteInput(BaseModel):
+    """Full editor submission for creation or replacement. Both fields are required."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
 
     title: Annotated[str, Field(min_length=1)]
@@ -31,6 +33,7 @@ class NoteInput(BaseModel):
     @field_validator("title", "text")
     @classmethod
     def validate_storable_text(cls, value: str) -> str:
+        """Reject null characters and unpaired surrogates before storing text in PostgreSQL."""
         if "\x00" in value:
             raise ValueError("Notes cannot contain null characters.")
         if UNPAIRED_SURROGATE.search(value):
@@ -40,6 +43,7 @@ class NoteInput(BaseModel):
     @field_validator("title")
     @classmethod
     def validate_title(cls, value: str) -> str:
+        """Trim editor whitespace and reject empty or whitespace-only titles."""
         title = value.strip(EDITOR_WHITESPACE)
         if not title.strip():
             raise ValueError("Enter a note title.")
@@ -48,15 +52,20 @@ class NoteInput(BaseModel):
     @field_validator("text")
     @classmethod
     def validate_text(cls, value: str) -> str:
+        """Count UTF-16 units before trimming so the limit matches the browser editor."""
         if len(value.encode("utf-16-le")) // 2 > MAX_TEXT_UTF16_UNITS:
             raise ValueError(f"Keep the note at {MAX_TEXT_UTF16_UNITS} characters or fewer.")
         return value.strip(EDITOR_WHITESPACE)
 
 
 class NoteSummary(BaseModel):
+    """List entry containing the saved note's ID and title."""
+
     id: UUID
     title: str
 
 
 class Note(NoteSummary):
+    """Saved note including its plain-text body."""
+
     text: str

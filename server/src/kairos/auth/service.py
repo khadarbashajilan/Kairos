@@ -15,6 +15,10 @@ from sqlalchemy.engine import Connection, Engine
 from kairos.auth.schemas import Account, Login, Registration
 
 
+_SESSION_ISSUER = "kairos"
+_SESSION_AUDIENCE = "kairos-web"
+_SESSION_ALGORITHM = "HS256"
+
 _password_hasher = PasswordHash.recommended()
 # Keep password verification work similar when no stored hash is available.
 _dummy_password_hash = _password_hasher.hash(token_urlsafe(32))
@@ -88,6 +92,25 @@ def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] |
     return Account.model_validate(account_row), stored_hash
 
 
+def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -> UUID | None:
+    """Resolve a signed cookie only while its matching database session is active."""
+    try:
+        claims = jwt.decode(
+            token, signing_key, algorithms=[_SESSION_ALGORITHM],
+            issuer=_SESSION_ISSUER, audience=_SESSION_AUDIENCE,
+            options={"require": ["iss", "aud", "sub", "iat", "exp", "jti"]},
+        )
+        subject = UUID(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError):
+        return None
+
+    with engine.connect() as connection:
+        return connection.execute(text("""
+            SELECT user_id FROM auth_sessions
+            WHERE token_hash = :token_hash AND user_id = :subject AND expires_at > now()
+        """), {"token_hash": sha256(token.encode()).digest(), "subject": subject}).scalar_one_or_none()
+
+
 def _delete_session(connection: Connection, token: str) -> None:
     token_hash = sha256(token.encode()).digest()
     connection.execute(_REVOKE_SESSION, {"token_hash": token_hash})
@@ -116,14 +139,14 @@ def create_login_session(
     issued_at = datetime.now(UTC).replace(microsecond=0)
     expires_at = issued_at + timedelta(seconds=ttl_seconds)
     claims = {
-        "iss": "kairos",
-        "aud": "kairos-web",
+        "iss": _SESSION_ISSUER,
+        "aud": _SESSION_AUDIENCE,
         "sub": str(account.id),
         "iat": issued_at,
         "exp": expires_at,
         "jti": token_urlsafe(16),
     }
-    token = jwt.encode(claims, signing_key, algorithm="HS256")
+    token = jwt.encode(claims, signing_key, algorithm=_SESSION_ALGORITHM)
 
     # Roll back revocation if inserting the replacement session fails.
     with engine.begin() as connection:

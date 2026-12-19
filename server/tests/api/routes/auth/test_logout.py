@@ -142,8 +142,8 @@ def test_logout_can_be_retried_after_revocation_fails(
     with patch("kairos.auth.service._REVOKE_SESSION", text("SELECT 1 / 0")):
         response = client.post(LOGOUT, headers=TRUSTED_ORIGIN)
 
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Database temporarily unavailable."}
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error."}
     assert "Set-Cookie" not in response.headers
     assert client.cookies.get(COOKIE) == token
     assert session_hashes(credentials["email"]) == {sha256(token.encode()).digest()}

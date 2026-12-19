@@ -22,9 +22,10 @@ Before exposing registration publicly, configure the reverse proxy to limit requ
 | --- | --- |
 | `src/app.py` | FastAPI entry point, startup, shutdown, and exception handler registration. |
 | `src/kairos/api/router.py` | Route groups, shared URL prefixes, and OpenAPI tags. |
-| `src/kairos/api/routes/` | HTTP handlers for health, accounts, sessions, and password recovery. |
+| `src/kairos/api/routes/` | HTTP handlers for health, accounts, sessions, password recovery, and notes. |
 | `src/kairos/api/dependencies.py` | Request access to application resources and trusted-origin checks. |
 | `src/kairos/auth/` | Account schemas, authentication transactions, password recovery, and SMTP delivery. |
+| `src/kairos/notes/` | Note schemas, editor input validation, and account-scoped database operations. |
 | `tests/api/routes/` | HTTP behavior grouped by endpoint or workflow. |
 | `tests/core/` | Configuration, startup, and database connection behavior. |
 | `tests/utils/` | Helpers shared across test modules. Pytest discovers shared fixtures in `tests/conftest.py`. |
@@ -83,7 +84,7 @@ Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSIO
 
 ## Logout
 
-`POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If PostgreSQL cannot revoke the session, the API returns `503` and keeps the cookie available for retry.
+`POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If revocation fails, the API keeps the cookie available for retry. Database availability failures return `503`. Unexpected database errors return `500`.
 
 ## Password reset
 
@@ -99,6 +100,30 @@ The email links to `/reset-password#token=…` on the configured origin. The lin
 The API sends eligible reset emails during the request, after committing the token. SMTP failures are logged by error type and release the token so the user can retry. The public response stays generic. Requests that contact SMTP can take longer than those for unknown addresses. Configure proxy rate, concurrency, and body-size limits before public deployment.
 
 If delivery is interrupted after the new API commits a token, the user may need to wait for the 30-minute expiry before trying again.
+
+## Notes
+
+All five endpoints use the session cookie issued by login. The session determines which account owns the notes. POST, PUT, and DELETE also require an `Origin` header matching `AUTH_ALLOWED_ORIGIN`. GET requests can omit it.
+
+| Endpoint | Request | Success |
+| --- | --- | --- |
+| `POST /api/notes` | JSON with `title` and `text` | `201` with the saved note, including its new UUID |
+| `GET /api/notes` | Optional `limit` and `offset` query parameters | `200` with an array of summaries containing only `id` and `title`. An empty page returns `[]`. |
+| `GET /api/notes/{id}` | Note UUID in the path | `200` with the saved note |
+| `PUT /api/notes/{id}` | Note UUID and JSON with both `title` and `text` | `200` with the saved note after replacing both fields |
+| `DELETE /api/notes/{id}` | Note UUID in the path | `204` with an empty body |
+
+For example, posting `{"title":" Reading ","text":"Chapter 1\nChapter 2"}` returns a saved note like this one.
+
+```json
+{"id":"dc8c7fb5-ad82-4f49-ab3e-041b6a3951ab","title":"Reading","text":"Chapter 1\nChapter 2"}
+```
+
+Both input fields must be strings. Extra fields are rejected. Titles must contain a non-whitespace character and may repeat. Text may be empty and may contain up to 2,000 UTF-16 code units before trimming. The API trims outer whitespace from both fields and preserves internal line breaks.
+
+The list is ordered by creation time, oldest first, with UUID as the tie-breaker. Editing a note preserves its place in the list. `limit` defaults to 50 and accepts 1–100. `offset` defaults to 0 and accepts integers from 0 through 2⁶³ − 1.
+
+A write with a missing or untrusted origin returns `403`. A request that passes the origin check but lacks a valid session returns `401`, as does an unauthenticated read. Opening, updating, or deleting a missing or foreign note returns `404`, including a repeat delete. Invalid fields, malformed UUIDs, and out-of-range pagination return `422`. Database availability failures return `503`. Unexpected database errors return `500`.
 
 ## Tests
 

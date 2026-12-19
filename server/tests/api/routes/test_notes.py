@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
-
+from kairos.api.dependencies import get_engine
 from tests.utils.auth import LOGIN, ORIGIN
 
 
@@ -90,7 +90,10 @@ def test_invalid_read_parameters(signed_in: TestClient) -> None:
     assert signed_in.get(f"{NOTES}/invalid-id").status_code == 422
 
 
-def test_edit_and_delete_independently(signed_in: TestClient) -> None:
+def test_edit_and_delete_independently(
+    signed_in: TestClient, credentials: dict[str, str], reset_credentials: dict[str, str]
+) -> None:
+    """Verify an owner can reopen the surviving edit after another account signs in."""
     original = {"title": "Original", "text": "Draft"}
     keep = signed_in.post(NOTES, json=original, headers=HEADERS).json()
     discard = signed_in.post(NOTES, json=original, headers=HEADERS).json()
@@ -116,6 +119,12 @@ def test_edit_and_delete_independently(signed_in: TestClient) -> None:
     assert deleted.content == b""
     assert signed_in.delete(discard_path, headers=HEADERS).status_code == 404
     assert signed_in.get(discard_path).status_code == 404
+    assert signed_in.post("/api/auth/logout", headers=HEADERS).status_code == 204
+    assert signed_in.post(LOGIN, json=reset_credentials, headers=HEADERS).status_code == 200
+    assert signed_in.get(NOTES).json() == []
+    assert signed_in.get(keep_path).status_code == 404
+    assert signed_in.post("/api/auth/logout", headers=HEADERS).status_code == 204
+    assert signed_in.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
     assert signed_in.get(keep_path).json() == expected
     assert signed_in.get(NOTES).json() == [{"id": keep["id"], "title": "Renamed"}]
 
@@ -149,4 +158,23 @@ def test_invalid_edit_preserves_note(signed_in: TestClient) -> None:
     path = f"{NOTES}/{note['id']}"
     for invalid in [{"title": "Renamed"}, {"title": " ", "text": ""}]:
         assert signed_in.put(path, json=invalid, headers=HEADERS).status_code == 422
+    assert signed_in.get(path).json() == note
+
+
+def test_database_write_failure_preserves_note(
+    signed_in: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Let PostgreSQL reject the edit while session lookup and note reads still work."""
+    created = signed_in.post(NOTES, json={"title": "Saved", "text": "First version"}, headers=HEADERS)
+    assert created.status_code == 201
+    note = created.json()
+    path = f"{NOTES}/{note['id']}"
+
+    read_only = app.state.engine.execution_options(postgresql_readonly=True)
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, get_engine, lambda: read_only)
+        assert signed_in.get(path).json() == note
+        response = signed_in.put(path, json={"title": "Changed", "text": "Second version"}, headers=HEADERS)
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Database temporarily unavailable."}
     assert signed_in.get(path).json() == note

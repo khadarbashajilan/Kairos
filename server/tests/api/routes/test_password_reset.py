@@ -63,8 +63,10 @@ def test_failed_delivery_allows_retry_and_keeps_error_private(
 def test_reset_is_single_use_and_revokes_sessions(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
+    """A successful reset invalidates the existing Notes session, even with its cookie retained."""
     old_login = client.post("/api/auth/login", json=reset_credentials, headers=HEADERS)
     assert old_login.status_code == 200, old_login.text
+    assert client.get("/api/notes").status_code == 200
     token = request_token(client, reset_credentials["email"])
     payload = {"token": token, "password": NEW_PASSWORD}
 
@@ -76,6 +78,8 @@ def test_reset_is_single_use_and_revokes_sessions(
     assert updated.content == b""
     assert "set-cookie" not in updated.headers
     assert invalid.status_code == 400, invalid.text
+    # The client still sends its original cookie after the server revokes the session.
+    assert client.get("/api/notes").status_code == 401
 
     with app.state.engine.connect() as connection:
         assert connection.execute(text("""

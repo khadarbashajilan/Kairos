@@ -1,22 +1,28 @@
-"""Queue requests and redeem expiring, single-use password reset tokens."""
+"""Issue and redeem expiring, single-use password reset tokens."""
 
+import logging
 from hmac import compare_digest, digest
+from smtplib import SMTPException
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from kairos.auth.password_reset_mail import send_reset_email
 from kairos.auth.schemas import PasswordReset
 from kairos.auth.service import hash_password, lock_account_password
+from kairos.config import PasswordResetDelivery
 
 
-_QUEUE_RESET = text("""
-    INSERT INTO password_resets (user_id, nonce, expires_at, delivery_pending)
-    SELECT id, :nonce, now() + interval '30 minutes', true FROM users WHERE email = :email
+logger = logging.getLogger(__name__)
+
+_ISSUE_RESET = text("""
+    INSERT INTO password_resets (user_id, nonce, expires_at)
+    SELECT id, :nonce, now() + interval '30 minutes' FROM users WHERE email = :email
     ON CONFLICT (user_id) DO UPDATE SET
-        nonce = excluded.nonce, expires_at = excluded.expires_at,
-        delivery_pending = excluded.delivery_pending, delivery_lease_until = NULL
+        nonce = excluded.nonce, expires_at = excluded.expires_at
     WHERE password_resets.expires_at <= clock_timestamp()
+    RETURNING nonce
 """)
 _FIND_RESET = text("""
     SELECT user_id FROM password_resets
@@ -31,10 +37,25 @@ _UPDATE_PASSWORD = text("UPDATE users SET password_hash = :password_hash WHERE i
 _REVOKE_SESSIONS = text("DELETE FROM auth_sessions WHERE user_id = :user_id")
 
 
-def queue_password_reset(engine: Engine, email: str) -> None:
-    """Keep one active request per account, including when requests arrive concurrently."""
+def request_password_reset(engine: Engine, email: str, delivery: PasswordResetDelivery) -> None:
+    """Commit one active reset per account before contacting the SMTP relay."""
     with engine.begin() as connection:
-        connection.execute(_QUEUE_RESET, {"email": email, "nonce": uuid4()})
+        nonce = connection.execute(
+            _ISSUE_RESET, {"email": email, "nonce": uuid4()}
+        ).scalar_one_or_none()
+    if nonce is None:
+        return
+
+    token = make_reset_token(nonce, delivery.signing_key)
+    try:
+        send_reset_email(delivery.smtp, email, f"{delivery.reset_page_url}#token={token}")
+    except (OSError, SMTPException) as error:
+        # Keep the public response generic and allow a fresh request.
+        logger.error("Password reset email delivery failed (%s).", type(error).__name__)
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM password_resets WHERE nonce = :nonce"), {"nonce": nonce}
+            )
 
 
 def make_reset_token(nonce: UUID, signing_key: bytes) -> str:

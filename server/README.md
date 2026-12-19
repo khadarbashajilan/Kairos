@@ -24,10 +24,9 @@ Before exposing registration publicly, configure the reverse proxy to limit requ
 | `src/kairos/api/router.py` | Route groups, shared URL prefixes, and OpenAPI tags. |
 | `src/kairos/api/routes/` | HTTP handlers for health, accounts, sessions, and password recovery. |
 | `src/kairos/api/dependencies.py` | Request access to application resources and trusted-origin checks. |
-| `src/kairos/auth/` | Account schemas, authentication transactions, password recovery, and its mail worker. |
+| `src/kairos/auth/` | Account schemas, authentication transactions, password recovery, and SMTP delivery. |
 | `tests/api/routes/` | HTTP behavior grouped by endpoint or workflow. |
 | `tests/core/` | Configuration, startup, and database connection behavior. |
-| `tests/jobs/` | Mail worker delivery, retries, and concurrency. |
 | `tests/utils/` | Helpers shared across test modules. Pytest discovers shared fixtures in `tests/conftest.py`. |
 
 Run a single group from `server/` with, for example, `uv run --locked pytest tests/api/routes`.
@@ -74,12 +73,6 @@ Docker checks `GET /health`. The endpoint returns HTTP `200` with `{"status":"ok
 
 Use `docker compose logs -f api` to follow the API logs and `docker compose down` to stop it. If host port 8080 is in use, add `KAIROS_API_PORT=8081` to `.env` and open the docs on port 8081. API code is copied into the image, so run `docker compose up -d --build` after changing it. If the change includes a migration, repeat step 3.
 
-If password reset is enabled, run the scheduled mailer with the same image and settings.
-
-```sh
-docker compose run --rm api python -m kairos.auth.password_reset_mail
-```
-
 ## Login
 
 `POST /api/auth/login` accepts a JSON email and password and returns the account with an HS256-signed JWT in a secure, `HttpOnly` cookie. The existing PostgreSQL session table stores the token digest for session rotation.
@@ -94,7 +87,7 @@ Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSIO
 
 ## Password reset
 
-Apply the latest migration and configure login with an HTTPS origin to enable password reset. The SMTP relay must support implicit TLS and password authentication. The API and delivery command must use the same database, signing key, and HTTPS `AUTH_ALLOWED_ORIGIN`. Both endpoints require the configured browser `Origin`.
+Apply the latest migration and configure login with an HTTPS origin to enable password reset. The SMTP relay must support implicit TLS and password authentication. Both endpoints require the configured browser `Origin`.
 
 | Endpoint | JSON body | Success |
 | --- | --- | --- |
@@ -103,13 +96,9 @@ Apply the latest migration and configure login with an HTTPS origin to enable pa
 
 The email links to `/reset-password#token=…` on the configured origin. The link expires 30 minutes after the request. Repeat requests during that window leave the original token valid. The browser page still needs to be implemented. It reads the token from the URL fragment and submits it with the new password to the reset API. After a reset, sign in with the new password.
 
-Run this command every minute from `server/` using your scheduler:
+The API sends eligible reset emails during the request, after committing the token. SMTP failures are logged by error type and release the token so the user can retry. The public response stays generic. Requests that contact SMTP can take longer than those for unknown addresses. Configure proxy rate, concurrency, and body-size limits before public deployment.
 
-```sh
-PYTHONPATH=src uv run --locked --no-dev python -m kairos.auth.password_reset_mail
-```
-
-Each run claims available emails for two minutes at a time. If a worker stops before recording delivery, a subsequent run can reclaim the request after the lease expires and send the same link until its original 30-minute deadline. If SMTP accepted the message before the interruption, the user may receive the same single-use link twice. A reported SMTP failure clears the worker's current request so the user can submit a new one. Monitor the command's exit status and configure proxy request rate, concurrency, and body-size limits on both endpoints before exposing them publicly.
+If delivery is interrupted after the new API commits a token, the user may need to wait for the 30-minute expiry before trying again.
 
 ## Tests
 

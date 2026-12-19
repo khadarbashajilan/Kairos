@@ -1,6 +1,7 @@
 """Password reset API behavior."""
 
 from concurrent.futures import ThreadPoolExecutor
+from smtplib import SMTPServerDisconnected
 from threading import Event
 from unittest.mock import patch
 from uuid import uuid4
@@ -11,35 +12,52 @@ from sqlalchemy import text
 
 from app import app
 from kairos.auth import service
-from tests.utils.password_reset import FORGOT, RESET, HEADERS, NEW_PASSWORD, deliver, request_and_deliver_token
+from tests.utils.password_reset import FORGOT, RESET, HEADERS, NEW_PASSWORD, request_token, token_from_link
 
 
-def test_requests_have_same_response_and_queue_one_email(
+def test_requests_have_same_response_and_send_one_email(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
     email = reset_credentials["email"]
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        requests = [
-            executor.submit(client.post, FORGOT, json={"email": email.upper()}, headers=HEADERS)
-            for _ in range(2)
-        ]
-        responses = [request.result(timeout=5) for request in requests]
-    responses.append(
-        client.post(FORGOT, json={"email": f"{uuid4().hex}@example.com"}, headers=HEADERS)
-    )
+    with patch("kairos.auth.password_reset.send_reset_email") as send:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            requests = [
+                executor.submit(client.post, FORGOT, json={"email": email.upper()}, headers=HEADERS)
+                for _ in range(2)
+            ]
+            responses = [request.result(timeout=5) for request in requests]
+        responses.append(
+            client.post(FORGOT, json={"email": f"{uuid4().hex}@example.com"}, headers=HEADERS)
+        )
+
+        responses.append(client.post(FORGOT, json={"email": email}, headers=HEADERS))
+        send.assert_called_once()
+        assert send.call_args.args[1] == email
 
     for response in responses:
         assert response.status_code == 202, response.text
         assert response.content == b""
         assert response.headers["cache-control"] == "no-store"
 
-    with patch("kairos.auth.password_reset_mail.send_reset_email") as send:
-        assert deliver()
-        send.assert_called_once()
-        assert send.call_args.args[1] == email
-        assert client.post(FORGOT, json={"email": email}, headers=HEADERS).status_code == 202
-        assert deliver()
-        send.assert_called_once()
+
+def test_failed_delivery_allows_retry_and_keeps_error_private(
+    client: TestClient, reset_credentials: dict[str, str], caplog: pytest.LogCaptureFixture
+) -> None:
+    email = reset_credentials["email"]
+    with patch(
+        "kairos.auth.password_reset.send_reset_email",
+        side_effect=SMTPServerDisconnected("private relay details"),
+    ) as send:
+        response = client.post(FORGOT, json={"email": email}, headers=HEADERS)
+    assert response.status_code == 202
+    assert response.content == b""
+    token = token_from_link(send.call_args.args[-1])
+    assert "SMTPServerDisconnected" in caplog.text
+    assert "private relay details" not in caplog.text
+    assert token not in caplog.text
+    invalid = client.post(RESET, json={"token": token, "password": NEW_PASSWORD}, headers=HEADERS)
+    assert invalid.status_code == 400
+    assert request_token(client, email) != token
 
 
 def test_reset_is_single_use_and_revokes_sessions(
@@ -47,7 +65,7 @@ def test_reset_is_single_use_and_revokes_sessions(
 ) -> None:
     old_login = client.post("/api/auth/login", json=reset_credentials, headers=HEADERS)
     assert old_login.status_code == 200, old_login.text
-    token = request_and_deliver_token(client, reset_credentials["email"])
+    token = request_token(client, reset_credentials["email"])
     payload = {"token": token, "password": NEW_PASSWORD}
 
     with ThreadPoolExecutor(max_workers=2) as executor:
@@ -74,7 +92,7 @@ def test_reset_is_single_use_and_revokes_sessions(
 def test_reset_blocks_in_flight_login_with_old_password(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
-    token = request_and_deliver_token(client, reset_credentials["email"])
+    token = request_token(client, reset_credentials["email"])
     verified = Event()
     resume = Event()
     authenticate = service._authenticate_account
@@ -105,7 +123,7 @@ def test_reset_blocks_in_flight_login_with_old_password(
 def test_failed_session_revocation_rolls_back_token_and_password(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
-    token = request_and_deliver_token(client, reset_credentials["email"])
+    token = request_token(client, reset_credentials["email"])
     payload = {"token": token, "password": NEW_PASSWORD}
     with patch("kairos.auth.password_reset._REVOKE_SESSIONS", text("SELECT 1 / 0")):
         response = client.post(RESET, json=payload, headers=HEADERS)
@@ -117,7 +135,7 @@ def test_failed_session_revocation_rolls_back_token_and_password(
 def test_forged_and_expired_tokens_leave_password_unchanged(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
-    token = request_and_deliver_token(client, reset_credentials["email"])
+    token = request_token(client, reset_credentials["email"])
     forged = token[:-1] + ("0" if token[-1] != "0" else "1")
     response = client.post(RESET, json={"token": forged, "password": NEW_PASSWORD}, headers=HEADERS)
     assert response.status_code == 400
@@ -131,20 +149,19 @@ def test_forged_and_expired_tokens_leave_password_unchanged(
     assert response.status_code == 400
     assert response.json() == {"detail": "Invalid or expired reset token."}
     assert client.post("/api/auth/login", json=reset_credentials, headers=HEADERS).status_code == 200
-    assert request_and_deliver_token(client, reset_credentials["email"]) != token
+    assert request_token(client, reset_credentials["email"]) != token
 
 
 def test_origin_and_validation_failures_do_not_consume_token(
     client: TestClient, reset_credentials: dict[str, str]
 ) -> None:
     email = reset_credentials["email"]
-    assert client.post(FORGOT, json={"email": email}).status_code == 403
-    assert client.post(FORGOT, json={"email": "invalid"}, headers=HEADERS).status_code == 422
-    with patch("kairos.auth.password_reset_mail.send_reset_email") as send:
-        assert deliver()
+    with patch("kairos.auth.password_reset.send_reset_email") as send:
+        assert client.post(FORGOT, json={"email": email}).status_code == 403
+        assert client.post(FORGOT, json={"email": "invalid"}, headers=HEADERS).status_code == 422
         send.assert_not_called()
 
-    token = request_and_deliver_token(client, email)
+    token = request_token(client, email)
     valid = {"token": token, "password": NEW_PASSWORD}
     assert client.post(RESET, json=valid, headers={"Origin": "https://other.test"}).status_code == 403
     invalid = {"token": "private-token", "password": "short!"}

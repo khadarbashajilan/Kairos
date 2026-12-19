@@ -6,14 +6,13 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response,
 from sqlalchemy.engine import Engine
 from starlette.concurrency import run_in_threadpool
 
-from kairos.api.dependencies import get_engine, get_settings, require_auth_origin
+from kairos.api.dependencies import SESSION_COOKIE, get_engine, get_settings, require_auth_origin
 from kairos.auth.schemas import Account, Login
 from kairos.auth.service import create_login_session, revoke_session
 from kairos.config import Settings
 
 
 router = APIRouter()
-SESSION_COOKIE = "__Host-kairos_session"
 
 
 @router.post(

@@ -1,58 +1,38 @@
-"""Exercise the workspace dependency before exposing Notes routes."""
+"""Exercise the workspace session dependency through Notes routes."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from typing import Annotated
-from uuid import UUID
 
 import jwt
 import pytest
-from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
-from kairos.api.dependencies import require_account_id
 from tests.utils.auth import COOKIE, LOGIN, ORIGIN, SIGNING_KEY
 
 
-@pytest.fixture
-def protected(client: TestClient) -> Iterator[TestClient]:
-    probe = FastAPI()
-    probe.state.engine = app.state.engine
-    probe.state.settings = app.state.settings
-
-    @probe.api_route("/", methods=["GET", "POST"])
-    def account(account_id: Annotated[UUID, Depends(require_account_id)]) -> UUID:
-        return account_id
-
-    with TestClient(probe, base_url=ORIGIN) as browser:
-        yield browser
-
-
-def test_current_account_and_logout(
-    client: TestClient, credentials: dict[str, str], protected: TestClient
-) -> None:
-    assert protected.get("/").status_code == 401
+def test_current_account_and_logout(client: TestClient, credentials: dict[str, str]) -> None:
+    assert client.get("/api/notes").status_code == 401
     origin = {"Origin": ORIGIN}
     login = client.post(LOGIN, json=credentials, headers=origin)
     assert login.status_code == 200
-    protected.cookies.update(login.cookies)
-    read = protected.get("/")
-    assert read.status_code == 200
-    assert read.json() == login.json()["id"]
-    assert protected.post("/", headers=origin).json() == read.json()
-    assert protected.post("/").status_code == 403
-    assert protected.post("/", headers={"Origin": "https://other.test"}).status_code == 403
+    assert client.get("/api/notes").status_code == 200
+    note = {"title": "Private", "text": ""}
+    assert client.post("/api/notes", json=note).status_code == 403
+    untrusted = {"Origin": "https://other.test"}
+    assert client.post("/api/notes", json=note, headers=untrusted).status_code == 403
+    assert client.get("/api/notes").json() == []
 
+    token = login.cookies[COOKIE]
     assert client.post("/api/auth/logout", headers=origin).status_code == 204
-    assert protected.get("/").status_code == 401
+    client.cookies.set(COOKIE, token)
+    assert client.get("/api/notes").status_code == 401
 
 
 @pytest.mark.parametrize("expired", ["cookie", "database"])
 def test_each_session_expiry_is_enforced(
-    client: TestClient, credentials: dict[str, str], protected: TestClient, expired: str
+    client: TestClient, credentials: dict[str, str], expired: str
 ) -> None:
     login = client.post(LOGIN, json=credentials, headers={"Origin": ORIGIN})
     assert login.status_code == 200
@@ -71,10 +51,12 @@ def test_each_session_expiry_is_enforced(
             connection.execute(text("UPDATE auth_sessions SET token_hash = :digest WHERE user_id = :id"),
                                {"id": account_id, "digest": sha256(token.encode()).digest()})
 
-    protected.cookies.set(COOKIE, token)
-    assert protected.get("/").status_code == 401
+    client.cookies.clear()
+    client.cookies.set(COOKIE, token)
+    assert client.get("/api/notes").status_code == 401
 
 
-def test_invalid_cookie(protected: TestClient) -> None:
-    protected.cookies.set(COOKIE, "invalid-session")
-    assert protected.get("/").status_code == 401
+def test_invalid_cookie(client: TestClient) -> None:
+    client.cookies.clear()
+    client.cookies.set(COOKIE, "invalid-session")
+    assert client.get("/api/notes").status_code == 401

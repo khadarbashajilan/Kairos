@@ -84,7 +84,7 @@ def test_failed_session_revocation_rolls_back_token_and_password(
     payload = {"token": token, "password": NEW_PASSWORD}
     with patch("kairos.auth.password_reset._REVOKE_SESSIONS", text("SELECT 1 / 0")):
         response = client.post(RESET, json=payload, headers=HEADERS)
-    assert response.status_code == 503
+    assert response.status_code == 500
     assert client.post("/api/auth/login", json=reset_credentials, headers=HEADERS).status_code == 200
     assert client.post(RESET, json=payload, headers=HEADERS).status_code == 204
 

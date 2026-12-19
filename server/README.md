@@ -83,7 +83,7 @@ Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSIO
 
 ## Logout
 
-`POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If PostgreSQL cannot revoke the session, the API returns `503` and keeps the cookie available for retry.
+`POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If revocation fails, the API keeps the cookie available for retry. Database availability failures return `503`. Unexpected database errors return `500`.
 
 ## Password reset
 

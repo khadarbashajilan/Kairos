@@ -192,7 +192,7 @@ def test_login_rolls_back_revocation_when_insert_fails(
     with patch("kairos.auth.service._INSERT_SESSION", text("SELECT 1 / 0")):
         response = client.post(LOGIN, json=credentials, headers=headers)
 
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Database temporarily unavailable."}
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error."}
     assert "set-cookie" not in response.headers
     assert session_hashes(credentials["email"]) == {original_hash}

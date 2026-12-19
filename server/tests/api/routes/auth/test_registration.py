@@ -7,9 +7,11 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+import psycopg
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 from app import app
 from kairos.auth.schemas import Account
@@ -148,7 +150,7 @@ def test_roll_back_if_account_response_validation_fails(
 def test_hide_database_parameters_and_return_generic_error(
     client: TestClient, payload: dict[str, str], caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Verify a SQL error returns a generic 503 and keeps the password out of logs."""
+    """Verify a SQL error returns a generic 500 and keeps the password out of logs."""
     with pytest.raises(SQLAlchemyError) as raised:
         with app.state.engine.connect() as connection:
             connection.execute(text("SELECT 1 / :divisor, :secret"), {
@@ -163,8 +165,8 @@ def test_hide_database_parameters_and_return_generic_error(
     ):
         response = client.post(REGISTER, json=payload)
 
-    assert response.status_code == 503, response.text
-    assert response.json() == {"detail": "Database temporarily unavailable."}
+    assert response.status_code == 500, response.text
+    assert response.json() == {"detail": "Internal server error."}
     error_logs = [
         record.getMessage()
         for record in caplog.records
@@ -172,3 +174,26 @@ def test_hide_database_parameters_and_return_generic_error(
     ]
     assert error_logs
     assert payload["password"] not in "\n".join(error_logs)
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_status", "detail"),
+    [
+        (PoolTimeoutError("private diagnostic"), 503, "Database temporarily unavailable."),
+        (OperationalError(None, None, psycopg.OperationalError("private diagnostic")),
+         503, "Database temporarily unavailable."),
+        (IntegrityError(None, None, psycopg.errors.CheckViolation("private diagnostic")),
+         500, "Internal server error."),
+    ],
+)
+def test_database_failure_classification(
+    client: TestClient, payload: dict[str, str], caplog: pytest.LogCaptureFixture,
+    error: SQLAlchemyError, expected_status: int, detail: str,
+) -> None:
+    with patch("kairos.api.routes.accounts.create_account", side_effect=error):
+        response = client.post(REGISTER, json=payload)
+
+    assert response.status_code == expected_status
+    assert response.json() == {"detail": detail}
+    assert "POST register" in caplog.text
+    assert "private diagnostic" not in caplog.text

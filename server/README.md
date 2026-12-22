@@ -147,6 +147,9 @@ uv run --locked pytest -v
 
 Targets include `id`, `title`, `scheduled_on`, and `completed`. Occurrences include `routine_id`, `date`, `title`, local `start_time` and `end_time`, and `completed`. The latest schedule effective on the selected date applies until the routine's exclusive end date.
 
-Send `{"completed":true}` to complete or `{"completed":false}` to reopen. Writes require the session and trusted Origin and return the saved item. Replaying a successful write preserves its completion state.
+Send `{"completed":true}` to complete or `{"completed":false}` to reopen. Both writes require the session and trusted Origin and return the saved item. Replaying a successful write preserves its completion state.
 
 - `PUT /api/targets/{id}/completion` accepts targets scheduled for today or later.
+- `PUT /api/routines/{id}/occurrences/{date}/completion` accepts only an active occurrence on the workspace's current date. Use the date displayed in the plan.
+
+Missing and foreign items return 404. Attempts to change a read-only date return 409. After midnight, fetch Today again to load the new date.

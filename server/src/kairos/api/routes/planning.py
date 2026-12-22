@@ -9,7 +9,7 @@ from sqlalchemy.engine import Engine
 
 from kairos.api.dependencies import get_engine, require_account_id
 from kairos.planning import service
-from kairos.planning.schemas import Completion, DatePlan, Target
+from kairos.planning.schemas import Completion, DatePlan, Occurrence, Target
 
 router = APIRouter()
 Account = Annotated[UUID, Depends(require_account_id)]
@@ -43,3 +43,14 @@ def complete_target(id: UUID, body: Completion, account: Account, engine: Databa
         raise HTTPException(404, "Target not found.") from None
     except service.DateReadOnly:
         raise HTTPException(409, "Past targets are read-only.") from None
+
+
+@router.put("/routines/{id}/occurrences/{date}/completion")
+def complete_occurrence(id: UUID, date: date, body: Completion, account: Account,
+                        engine: Database, instant: Instant) -> Occurrence:
+    try:
+        return service.complete_occurrence(engine, account, id, date, body.completed, instant)
+    except service.PlanItemMissing:
+        raise HTTPException(404, "Routine occurrence not found.") from None
+    except service.DateReadOnly:
+        raise HTTPException(409, "Only today's occurrence can be changed.") from None

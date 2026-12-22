@@ -78,3 +78,33 @@ def complete_target(engine: Engine, owner: UUID, target_id: UUID, completed: boo
             """), {**params, "completed": completed})
             target.completed = completed
         return target
+
+
+def complete_occurrence(engine: Engine, owner: UUID, routine_id: UUID, day: date,
+                        completed: bool, instant: datetime) -> Occurrence:
+    with engine.begin() as connection:
+        params = {"owner": owner, "id": routine_id, "day": day}
+        # Serialize completion and schedule changes on the parent routine.
+        locked = connection.execute(text("""
+            SELECT id FROM routines WHERE user_id = :owner AND id = :id FOR UPDATE
+        """), params).scalar_one_or_none()
+        if locked is None:
+            raise PlanItemMissing
+        row = connection.execute(text(_OCCURRENCES + " AND r.id = :id"), params).mappings().one_or_none()
+        if row is None:
+            raise PlanItemMissing
+        if day != workspace_date(connection, owner, instant):
+            raise DateReadOnly
+        occurrence = Occurrence.model_validate(row)
+        if occurrence.completed == completed:
+            return occurrence
+        if completed:
+            connection.execute(text("""
+                INSERT INTO routine_completions (routine_id, occurs_on) VALUES (:id, :day)
+            """), params)
+        else:
+            connection.execute(text("""
+                DELETE FROM routine_completions WHERE routine_id = :id AND occurs_on = :day
+            """), params)
+        occurrence.completed = completed
+        return occurrence

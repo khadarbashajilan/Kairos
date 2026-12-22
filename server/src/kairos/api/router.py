@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from kairos.api.routes import accounts, health, notes, password_reset, sessions
+from kairos.api.routes import accounts, health, notes, password_reset, planning, sessions
 
 auth_router = APIRouter(prefix="/api/auth", tags=["auth"])
 auth_router.include_router(accounts.router)
@@ -13,3 +13,4 @@ router = APIRouter()
 router.include_router(auth_router)
 router.include_router(health.router)
 router.include_router(notes.router, prefix="/api/notes", tags=["notes"])
+router.include_router(planning.router, prefix="/api", tags=["planning"])

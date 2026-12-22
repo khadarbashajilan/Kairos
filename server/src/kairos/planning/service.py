@@ -10,6 +10,14 @@ from sqlalchemy.engine import Connection, Engine
 from kairos.planning.schemas import DatePlan, Occurrence, Target
 
 
+class PlanItemMissing(Exception):
+    """The account has no matching target or active occurrence."""
+
+
+class DateReadOnly(Exception):
+    """The requested item is outside its editable date range."""
+
+
 def workspace_date(connection: Connection, account_id: UUID, instant: datetime) -> date:
     zone = connection.execute(
         text("SELECT time_zone FROM users WHERE id = :owner"), {"owner": account_id}
@@ -47,3 +55,26 @@ def read_plan(engine: Engine, owner: UUID, instant: datetime, day: date | None =
         ).mappings().all()
         return DatePlan(date=day, targets=[Target.model_validate(row) for row in targets],
                         routine_occurrences=[Occurrence.model_validate(row) for row in occurrences])
+
+
+def complete_target(engine: Engine, owner: UUID, target_id: UUID, completed: bool,
+                    instant: datetime) -> Target:
+    with engine.begin() as connection:
+        params = {"owner": owner, "id": target_id}
+        row = connection.execute(text("""
+            SELECT id, title, scheduled_on, completed_at IS NOT NULL AS completed
+            FROM tasks WHERE user_id = :owner AND id = :id FOR UPDATE
+        """), params).mappings().one_or_none()
+        if row is None:
+            raise PlanItemMissing
+        target = Target.model_validate(row)
+        if target.scheduled_on < workspace_date(connection, owner, instant):
+            raise DateReadOnly
+        if target.completed != completed:
+            connection.execute(text("""
+                UPDATE tasks SET completed_at = CASE WHEN :completed THEN now() END,
+                                 updated_at = now()
+                WHERE user_id = :owner AND id = :id
+            """), {**params, "completed": completed})
+            target.completed = completed
+        return target

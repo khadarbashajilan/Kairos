@@ -3,7 +3,7 @@
 from datetime import date, time
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StrictBool
 
 
 class Target(BaseModel):
@@ -26,3 +26,9 @@ class DatePlan(BaseModel):
     date: date
     targets: list[Target]
     routine_occurrences: list[Occurrence]
+
+
+class Completion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    completed: StrictBool

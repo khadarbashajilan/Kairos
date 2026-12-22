@@ -46,8 +46,9 @@ def items(client, credentials):
     return str(target), str(routine)
 
 
-def test_today_history_and_rollover(client, credentials, items, clock):
+def test_today_completion_history_and_rollover(client, credentials, items, clock):
     target, routine = items
+    target_url = f"/api/targets/{target}/completion"
     assert client.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
 
     def plan():
@@ -63,15 +64,33 @@ def test_today_history_and_rollover(client, credentials, items, clock):
                                  "start_time": "08:00:00", "end_time": "09:00:00", "completed": False}],
     }
     assert plan() == expected
+    for url, item in [(target_url, expected["targets"][0])]:
+        for value in (True, True, False, True):
+            response = client.put(url, json={"completed": value}, headers=HEADERS)
+            assert response.status_code == 200
+            item["completed"] = value
+            assert response.json() == item
+            assert plan() == client.get(f"/api/calendar/{DAY}").json() == expected
+
+    assert client.put(target_url, json={"completed": False}, headers=HEADERS).status_code == 200
+    expected["targets"][0]["completed"] = False
+    assert client.post("/api/auth/logout", headers=HEADERS).status_code == 204
+    assert client.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
+    assert plan() == expected
     clock[0] = clock[0].replace(minute=30)
     assert plan() == {"date": TOMORROW, "targets": [], "routine_occurrences": []}
+    for url, value in [(target_url, True)]:
+        assert client.put(url, json={"completed": value}, headers=HEADERS).status_code == 409
     assert client.get(f"/api/calendar/{DAY}").json() == expected
 
 
 def test_account_zone_and_access(client, credentials, items, clock, delete_test_account):
     target, routine = items
+    urls = [f"/api/targets/{target}/completion"]
     assert client.get("/api/today").status_code == 401
     assert client.get(f"/api/calendar/{DAY}").status_code == 401
+    for url in urls:
+        assert client.put(url, json={"completed": True}, headers=HEADERS).status_code == 401
 
     clock[0] = datetime(2026, 3, 9, 3, 59, tzinfo=UTC)
     assert client.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
@@ -82,6 +101,10 @@ def test_account_zone_and_access(client, credentials, items, clock, delete_test_
         assert client.post(LOGIN, json=other, headers=HEADERS).status_code == 200
         empty = {"date": DAY, "targets": [], "routine_occurrences": []}
         assert client.get("/api/today").json() == client.get(f"/api/calendar/{DAY}").json() == empty
+        for url in urls:
+            assert client.put(url, json={"completed": True}).status_code == 403
+            assert client.put(url, json={"completed": "yes"}, headers=HEADERS).status_code == 422
+            assert client.put(url, json={"completed": True}, headers=HEADERS).status_code == 404
         clock[0] = clock[0].replace(hour=4, minute=0)
         assert client.get("/api/today").json()["date"] == TOMORROW
         assert client.get("/api/calendar/invalid").status_code == 422

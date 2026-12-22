@@ -4,12 +4,12 @@ from datetime import UTC, date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.engine import Engine
 
 from kairos.api.dependencies import get_engine, require_account_id
 from kairos.planning import service
-from kairos.planning.schemas import DatePlan
+from kairos.planning.schemas import Completion, DatePlan, Target
 
 router = APIRouter()
 Account = Annotated[UUID, Depends(require_account_id)]
@@ -33,3 +33,13 @@ def today(account: Account, engine: Database, instant: Instant, response: Respon
 def calendar(date: date, account: Account, engine: Database, instant: Instant, response: Response) -> DatePlan:
     response.headers["Cache-Control"] = "no-store"
     return service.read_plan(engine, account, instant, date)
+
+
+@router.put("/targets/{id}/completion")
+def complete_target(id: UUID, body: Completion, account: Account, engine: Database, instant: Instant) -> Target:
+    try:
+        return service.complete_target(engine, account, id, body.completed, instant)
+    except service.PlanItemMissing:
+        raise HTTPException(404, "Target not found.") from None
+    except service.DateReadOnly:
+        raise HTTPException(409, "Past targets are read-only.") from None

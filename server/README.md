@@ -146,3 +146,7 @@ uv run --locked pytest -v
 `GET /api/today` resolves the date using the signed-in account's registered IANA time zone and the current instant. Each request resolves the date afresh. `GET /api/calendar/{date}` accepts a selected ISO date. Both require a session cookie and return the same plan for the same account and day. An empty plan has the shape `{"date":"2026-03-08","targets":[],"routine_occurrences":[]}`.
 
 Targets include `id`, `title`, `scheduled_on`, and `completed`. Occurrences include `routine_id`, `date`, `title`, local `start_time` and `end_time`, and `completed`. The latest schedule effective on the selected date applies until the routine's exclusive end date.
+
+Send `{"completed":true}` to complete or `{"completed":false}` to reopen. Writes require the session and trusted Origin and return the saved item. Replaying a successful write preserves its completion state.
+
+- `PUT /api/targets/{id}/completion` accepts targets scheduled for today or later.

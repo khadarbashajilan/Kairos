@@ -1,0 +1,57 @@
+/* Landing page layout. The sky and planet styles are in shared/world/world.css. */
+.landing {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: max(100dvh, 22rem);
+  padding: 0 var(--gutter);
+}
+
+.landing-main {
+  display: grid;
+  grid-template: "copy world" minmax(0, 1fr) "copy picker" auto / minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 2rem;
+  padding-bottom: 1.75rem;
+}
+.landing-copy { grid-area: copy; align-self: center; padding-bottom: 3rem; }
+.landing-copy h1 { max-width: 10ch; font-size: clamp(2.75rem, 5.6vw, 5.5rem); line-height: 1; text-wrap: balance; }
+.landing-copy p { max-width: 36ch; margin: 1.4rem 0 1.9rem; color: var(--muted); font-size: 1.125rem; }
+
+.landing-world { grid-area: world; min-height: 8rem; }
+
+.feature-picker { grid-area: picker; display: grid; justify-items: center; gap: .7rem; text-align: center; }
+.feature-options { display: flex; gap: .25rem; padding: .25rem; border-radius: 2rem; background: rgb(10 12 35 / .38); }
+.feature-options button {
+  min-height: 2.5rem;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 2rem;
+  color: var(--ink);
+  background: transparent;
+  font: 600 .95rem/1 var(--font-ui);
+  cursor: pointer;
+}
+.feature-options button:hover { background: rgb(255 255 255 / .14); }
+.feature-options button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.feature-picker p { min-height: 1.5em; color: var(--muted); }
+.feature-picker strong { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .landing-main { grid-template: "copy" auto "world" minmax(8rem, 1fr) "picker" auto / minmax(0, 1fr); padding-bottom: 1.25rem; }
+  .landing-copy { padding: .75rem 0 0; }
+  .landing-copy h1 { max-width: 12ch; font-size: clamp(2.4rem, 11vw, 3.5rem); }
+  .landing-copy p { margin: .9rem 0 1.2rem; font-size: 1rem; }
+  .feature-picker p { min-height: 3em; max-width: 34ch; }
+}
+/* Small phones, and phones held sideways, still fit on one screen. */
+@media (max-width: 360px) {
+  .feature-options button { padding: 0 .9rem; }
+}
+@media (max-height: 620px) {
+  .landing { --header-height: 3.75rem; }
+  .landing-main { padding-bottom: .75rem; }
+  .landing-copy { padding: 0; }
+  .landing-copy h1 { font-size: clamp(2rem, 5vw, 3.25rem); }
+  .landing-copy p { margin: .6rem 0 .9rem; font-size: .95rem; }
+  .feature-picker { gap: .35rem; }
+  .feature-picker p { font-size: .9rem; }
+}

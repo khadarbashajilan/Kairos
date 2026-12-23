@@ -84,6 +84,8 @@ Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSIO
 
 ## Logout
 
+`GET /api/auth/me` returns the signed-in account in the same form as login, or `401` when the session is missing, expired, or revoked.
+
 `POST /api/auth/logout` takes no body and requires the same browser `Origin` as login. It revokes the session identified by the request cookie, expires that cookie, and returns `204 No Content`. Other sessions stay active. Requests with a missing or already revoked cookie also receive `204`. If revocation fails, the API keeps the cookie available for retry. Database availability failures return `503`. Unexpected database errors return `500`.
 
 ## Password reset
@@ -108,7 +110,7 @@ All five endpoints use the session cookie issued by login. The session determine
 | Endpoint | Request | Success |
 | --- | --- | --- |
 | `POST /api/notes` | JSON with `title` and `text` | `201` with the saved note, including its new UUID |
-| `GET /api/notes` | Optional `limit` and `offset` query parameters | `200` with an array of summaries containing only `id` and `title`. An empty page returns `[]`. |
+| `GET /api/notes` | Optional `limit` and `offset` query parameters | `200` with an array of summaries containing `id`, `title`, and `preview`, the first 240 characters of the text. An empty page returns `[]`. |
 | `GET /api/notes/{id}` | Note UUID in the path | `200` with the saved note |
 | `PUT /api/notes/{id}` | Note UUID and JSON with both `title` and `text` | `200` with the saved note after replacing both fields |
 | `DELETE /api/notes/{id}` | Note UUID in the path | `204` with an empty body |

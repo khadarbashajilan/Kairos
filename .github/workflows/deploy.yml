@@ -60,7 +60,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx tsc --noEmit --noUnusedLocals
-      - run: npm run format:check
+      - run: npm run lint
       - run: npm run build
       - name: Deploy to Cloudflare Pages
         if: github.event_name == 'push'

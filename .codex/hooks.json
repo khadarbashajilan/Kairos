@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' 'Use the kairos-coding-practices skill when implementing, fixing, refactoring, or reviewing Kairos code.'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel) && sh \"$root/.codex/hooks/check-diff.sh\"",
+            "timeout": 5,
+            "statusMessage": "Checking the workspace diff"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+/* Shared top bar. Its height and side spacing are tokens in styles/base.css. */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: var(--header-height);
+}
+.page-header nav { align-items: center; flex-wrap: nowrap; gap: 1rem; min-width: 0; }
+.page-header .action, .page-header [data-slot=button] { flex: none; white-space: nowrap; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 1.45rem;
+  font-weight: 680;
+  letter-spacing: -.055em;
+}
+.account-email { overflow: hidden; color: var(--muted); font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.brand-mark { flex: none; width: 1.75rem; height: 1.75rem; }
+
+@media (max-width: 360px) {
+  .page-header .action, .page-header [data-slot=button] { padding-inline: .6rem; }
+  .page-header { gap: .5rem; }
+  .page-header nav { gap: .1rem; }
+}

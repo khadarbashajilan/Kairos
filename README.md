@@ -1,22 +1,22 @@
 # Kairos
 
-Offline-first task app. React 19 + TypeScript + Vite, Dexie (IndexedDB) as the store.
-No backend, no account, no sync.
+Task and note app built with React, TypeScript, and Vite. Notes and tasks live in memory for the current tab and reset on reload or close.
+
+The frontend lives in `client/`. The FastAPI backend in `server/` provides account registration and login. See the [backend setup guide](server/README.md) for PostgreSQL, migrations, and tests.
 
 ## Run
 
 ```bash
+cd client
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck
 npm run build
 ```
 
-## Status
-
-Feature 1 (daily tasks) is built end to end. Features 2–8 are not.
-
 ## Docs
 
-- [`.opencode/docs/core_features.md`](.opencode/docs/core_features.md) — canonical scope. If a feature is not there, it is not being built.
-- [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md) — how the code works: pipeline, file map, traced flows, recipes, failure drills, manual test script.
+- [Product BRD](docs/BRD.md)
+- [Phase 1 BRD](docs/phase1/BRD.md)
+- [Phase 2 BRD](docs/phase2/BRD.md)
+- [Phase 3 BRD](docs/phase3/BRD.md)

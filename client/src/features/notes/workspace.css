@@ -1,0 +1,5 @@
+/* Frame around the Notes pages. */
+.workspace { min-height: 100dvh; padding: 0 var(--gutter) 2.5rem; }
+@media (max-width: 680px) {
+  .page-header .account-email { display: none; }
+}

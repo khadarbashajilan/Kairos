@@ -1,0 +1,32 @@
+/*
+ * Sticky paper. Redefining the colour tokens turns the text, fields and buttons on it dark.
+ * One corner is cut away and `::after` fills it with the folded-over flap.
+ */
+.sticky {
+  --ink: #1f2440;
+  --muted: #3a3f66;
+  --accent: #1f2440;
+  --accent-hover: #383e66;
+  --on-accent: #fff;
+  --placeholder: #3f446c;
+  --field-border: #3f446c;
+  --selected: rgb(31 36 64 / .1);
+  --danger: #861a10;
+  --fold: 1.5rem;
+  position: relative;
+  color: var(--ink);
+  background: linear-gradient(-45deg, transparent calc(var(--fold) * .707), var(--tone) 0);
+  color-scheme: light;
+}
+.sticky::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--fold);
+  height: var(--fold);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 78%, var(--ink)) 50%, transparent 0);
+}
+.sticky[data-tone=periwinkle] { --tone: var(--sticky-periwinkle); }
+.sticky[data-tone=lilac] { --tone: var(--sticky-lilac); }
+.sticky[data-tone=sky] { --tone: var(--sticky-sky); }

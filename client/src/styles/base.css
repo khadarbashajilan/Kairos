@@ -1,0 +1,35 @@
+/* Design tokens (the night sky of the landing page) and element defaults. */
+:root {
+  color-scheme: dark;
+  --ink: #fff;
+  --muted: #c8cbe8;
+  --accent: #fff;
+  --accent-hover: #dcdff5;
+  --on-accent: #1f2440;
+  --placeholder: #979bc9;
+  --line: rgb(255 255 255 / .22);
+  --field-border: #8b8fc0;
+  --selected: rgb(255 255 255 / .16);
+  --canvas: #1b1f45;
+  /* Sticky note papers */
+  --sticky-periwinkle: #aeb6f8;
+  --sticky-lilac: #cbb6f4;
+  --sticky-sky: #a5cdf2;
+  --danger: #ffb4a8;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --header-height: 5rem;
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  font: 100%/1.5 var(--font-ui);
+  color: var(--ink);
+  background: var(--canvas);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, p, ul { margin: 0; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.45rem); font-weight: 580; line-height: 1.15; letter-spacing: -.045em; }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
+small { color: var(--muted); font-weight: 400; }
+[role=alert] { color: var(--danger); border-inline-start: 2px solid currentColor; padding-inline-start: .75rem; overflow-wrap: anywhere; }
+nav { display: flex; gap: 1rem; flex-wrap: wrap; }

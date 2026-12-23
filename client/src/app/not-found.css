@@ -1,0 +1,3 @@
+/* Page for unknown URLs. */
+.not-found { max-width: 30rem; margin: clamp(2rem, 10vh, 7rem) auto; padding: 0 1.25rem; }
+.not-found h1 { margin-bottom: 1.25rem; }

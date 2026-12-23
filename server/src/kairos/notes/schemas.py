@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 MAX_TEXT_UTF16_UNITS = 2000
+# Enough to fill a note on the board without sending every full text.
+PREVIEW_CHARACTERS = 240
 UNPAIRED_SURROGATE = re.compile(r"[\ud800-\udfff]")
 # ECMAScript whitespace and line terminators used by the editor's trim().
 EDITOR_WHITESPACE = (
@@ -59,13 +61,16 @@ class NoteInput(BaseModel):
 
 
 class NoteSummary(BaseModel):
-    """List entry containing the saved note's ID and title."""
+    """List entry containing the saved note's ID, title, and the start of its text."""
 
     id: UUID
     title: str
+    preview: Annotated[str, Field(description=f"The first {PREVIEW_CHARACTERS} characters of the text.")]
 
 
-class Note(NoteSummary):
+class Note(BaseModel):
     """Saved note including its plain-text body."""
 
+    id: UUID
+    title: str
     text: str

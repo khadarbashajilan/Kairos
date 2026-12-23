@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from kairos.notes.schemas import Note, NoteInput, NoteSummary
+from kairos.notes.schemas import PREVIEW_CHARACTERS, Note, NoteInput, NoteSummary
 
 
 def create_note(engine: Engine, account_id: UUID, note: NoteInput) -> Note:
@@ -26,10 +26,15 @@ def list_notes(engine: Engine, account_id: UUID, *, limit: int, offset: int) -> 
     with engine.connect() as connection:
         rows = connection.execute(
             text("""
-                SELECT id, title FROM notes WHERE user_id = :account_id
+                SELECT id, title, left(body, :preview_characters) AS preview FROM notes WHERE user_id = :account_id
                 ORDER BY created_at, id LIMIT :limit OFFSET :offset
             """),
-            {"account_id": account_id, "limit": limit, "offset": offset},
+            {
+                "account_id": account_id,
+                "preview_characters": PREVIEW_CHARACTERS,
+                "limit": limit,
+                "offset": offset,
+            },
         ).mappings()
         return [NoteSummary.model_validate(row) for row in rows]
 

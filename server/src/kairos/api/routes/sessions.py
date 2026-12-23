@@ -1,14 +1,21 @@
-"""Login and logout."""
+"""Login, logout, and the current session."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response, status
 from sqlalchemy.engine import Engine
 from starlette.concurrency import run_in_threadpool
 
-from kairos.api.dependencies import SESSION_COOKIE, get_engine, get_settings, require_auth_origin
+from kairos.api.dependencies import (
+    SESSION_COOKIE,
+    get_engine,
+    get_settings,
+    require_account_id,
+    require_auth_origin,
+)
 from kairos.auth.schemas import Account, Login
-from kairos.auth.service import create_login_session, revoke_session
+from kairos.auth.service import create_login_session, read_account, revoke_session
 from kairos.config import Settings
 
 
@@ -56,6 +63,27 @@ async def login(
         samesite="lax",
     )
     return session.account
+
+
+@router.get(
+    "/me",
+    response_model=Account,
+    responses={
+        401: {"description": "Sign in required."},
+        503: {"description": "Database temporarily unavailable."},
+    },
+)
+def current_account(
+    account_id: Annotated[UUID, Depends(require_account_id)],
+    engine: Annotated[Engine, Depends(get_engine)],
+    response: Response,
+) -> Account:
+    """Return the signed-in account, so the browser can tell whether its session is still active."""
+    response.headers["Cache-Control"] = "no-store"
+    account = read_account(engine, account_id)
+    if account is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in required.")
+    return account
 
 
 @router.post(

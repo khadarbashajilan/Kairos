@@ -8,6 +8,7 @@ from app import app
 
 
 LOGIN = "/api/auth/login"
+ME = "/api/auth/me"
 ORIGIN = "https://kairos.test"
 COOKIE = "__Host-kairos_session"
 TTL_SECONDS = 3600

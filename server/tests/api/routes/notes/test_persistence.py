@@ -24,11 +24,21 @@ def test_create_list_and_open(signed_in: TestClient) -> None:
     for offset, note in enumerate(notes):
         page = signed_in.get(NOTES, params={"limit": 1, "offset": offset})
         assert page.status_code == 200
-        assert page.json() == [{"id": note["id"], "title": "Journal"}]
+        assert page.json() == [{"id": note["id"], "title": "Journal", "preview": note["text"]}]
         opened = signed_in.get(f"{NOTES}/{note['id']}")
         assert opened.status_code == 200
         assert opened.json() == note
     assert signed_in.get(NOTES, params={"offset": 2}).json() == []
+
+
+def test_list_shortens_long_text(signed_in: TestClient) -> None:
+    """The list carries only the start of a long note, counting an emoji as one character."""
+    long_text = "😀" + "a" * 239 + "end"
+    created = signed_in.post(NOTES, json={"title": "Long", "text": long_text}, headers=HEADERS)
+    assert created.status_code == 201
+    (summary,) = signed_in.get(NOTES).json()
+    assert summary == {"id": created.json()["id"], "title": "Long", "preview": "😀" + "a" * 239}
+    assert signed_in.get(f"{NOTES}/{summary['id']}").json()["text"] == long_text
 
 
 def test_edit_and_delete_independently(
@@ -67,7 +77,7 @@ def test_edit_and_delete_independently(
     assert signed_in.post("/api/auth/logout", headers=HEADERS).status_code == 204
     assert signed_in.post(LOGIN, json=credentials, headers=HEADERS).status_code == 200
     assert signed_in.get(keep_path).json() == expected
-    assert signed_in.get(NOTES).json() == [{"id": keep["id"], "title": "Renamed"}]
+    assert signed_in.get(NOTES).json() == [{"id": keep["id"], "title": "Renamed", "preview": expected["text"]}]
 
 
 def test_database_write_failure_preserves_note(

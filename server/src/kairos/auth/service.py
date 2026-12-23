@@ -32,6 +32,7 @@ _FIND_ACCOUNT = text("""
     SELECT id, email, time_zone, password_hash
     FROM users WHERE email = :email
 """)
+_READ_ACCOUNT = text("SELECT id, email, time_zone FROM users WHERE id = :id")
 _LOCK_ACCOUNT_PASSWORD = text("""
     SELECT password_hash FROM users WHERE id = :user_id FOR NO KEY UPDATE
 """)
@@ -68,6 +69,13 @@ def create_account(engine: Engine, registration: Registration) -> Account | None
 
         # Validate before committing so a failed response model rolls back the insert.
         return Account.model_validate(account)
+
+
+def read_account(engine: Engine, account_id: UUID) -> Account | None:
+    """Return the account's public details, or None if it no longer exists."""
+    with engine.connect() as connection:
+        account = connection.execute(_READ_ACCOUNT, {"id": account_id}).mappings().one_or_none()
+    return None if account is None else Account.model_validate(account)
 
 
 def lock_account_password(connection: Connection, user_id: UUID) -> str | None:

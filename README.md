@@ -1,18 +1,21 @@
 # Kairos
 
-Task and note app built with React, TypeScript, and Vite. Notes and tasks live in memory for the current tab and reset on reload or close.
+Productivity workspace for private notes, with tasks and a daily schedule coming soon. Notes are saved to your account.
 
-The frontend lives in `client/`. The FastAPI backend in `server/` provides account registration and login. See the [backend setup guide](server/README.md) for PostgreSQL, migrations, and tests.
+- `client/`: React, TypeScript and Vite. See the [client guide](client/README.md).
+- `server/`: FastAPI and PostgreSQL. See the [backend guide](server/README.md).
 
 ## Run
 
+Set up and start the backend first, then add the HTTPS settings from the client guide and run:
+
 ```bash
 cd client
-npm install
-npm run dev        # http://localhost:5173
-npm run typecheck
-npm run build
+npm ci
+npm run dev -- --host localhost --port 5173 --strictPort   # https://localhost:5173
 ```
+
+Check the client with `npm run lint` and `npm run build`.
 
 ## Docs
 

@@ -1,0 +1,43 @@
+/* Open note, ready to write on. The paper itself is in sticky.css. */
+.open-note {
+  --fold: 2.75rem;
+  display: grid;
+  width: min(100%, 44rem);
+  min-height: min(40rem, 100dvh - var(--header-height) - 3.5rem);
+  margin: .5rem auto 0;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+.editor { display: flex; flex-direction: column; min-width: 0; }
+.editor header, .editor footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.editor header { margin-bottom: 1.5rem; }
+/* The text cursor shows focus here. A box around the paper you are writing on is only noise. */
+.editor .note-title, .editor .note-body {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+  resize: none;
+  /* Grows with the text, so the page scrolls instead of the field. */
+  field-sizing: content;
+}
+.opening-note h1, .editor .note-title {
+  font: 620 clamp(1.6rem, 3vw, 2rem)/1.25 var(--font-ui);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.opening-note p, .editor .note-body { margin-top: 1rem; font-size: 1.0625rem; line-height: 1.7; }
+.editor .note-body { flex: 1 0 auto; min-height: 13rem; margin-bottom: 1.5rem; }
+.editor ::placeholder { color: var(--placeholder); }
+/* Keeps the button clear of the folded corner. */
+.editor footer { min-height: 2.75rem; padding-right: 1rem; }
+.editor footer small { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.key-hint { display: block; }
+.open-note [role=alert] { margin-bottom: 1rem; }
+.open-note [role=alert] .action { margin-left: .5rem; }
+.button-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+@media (max-width: 400px) {
+  .open-note { --fold: 1.75rem; }
+}

@@ -1,0 +1,27 @@
+/* Account pages, and the screen shown while the session is checked: one centred column under the top bar. */
+.auth-layout, .session-check {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  padding: 0 var(--gutter);
+}
+/* The space below matches the top bar, so the column sits in the middle of the window. */
+.auth-layout main, .session-check main { display: grid; align-content: center; justify-items: center; padding-bottom: var(--header-height); }
+.session-check main { gap: 1rem; }
+
+.auth-card { width: min(100%, 22rem); }
+.auth-card > p { margin-top: 1rem; }
+.auth-card form { display: grid; gap: 1.15rem; margin-top: 1.6rem; }
+.auth-card nav {
+  gap: .75rem;
+  margin-top: 1.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+/* Share the row equally, or stack at full width when there is no room. */
+.auth-card nav .action { flex: 1 1 auto; }
+
+/* Start at the top on phones, so the form stays put when the keyboard opens. */
+@media (max-width: 720px) {
+  .auth-layout main { align-content: start; padding: 1.5rem 0; }
+}

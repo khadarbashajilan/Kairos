@@ -1,0 +1,55 @@
+/* Sky colours, canvas and controls for the 3D scenes. The matching sunlight is in scene/daylight.ts. */
+
+/* Registered as colours so the sky can fade between landmarks. */
+@property --sky-top { syntax: "<color>"; inherits: true; initial-value: #1f2c55; }
+@property --sky-bottom { syntax: "<color>"; inherits: true; initial-value: #85505a; }
+
+.world-sky {
+  /* Surfaces let the sky through, and quiet colours are lighter to stay readable on it. */
+  --muted: #e4e4ee;
+  --line: rgb(255 255 255 / .34);
+  --canvas: rgb(16 18 48 / .35);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  transition: --sky-top 1.2s, --sky-bottom 1.2s;
+}
+.world-sky[data-landmark=targets] { --sky-top: #174468; --sky-bottom: #2b6b7c; }
+.world-sky[data-landmark=routines] { --sky-top: #251f4a; --sky-bottom: #743f68; }
+
+.world-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .8s;
+}
+.world-canvas[data-status=ready] { opacity: 1; }
+
+.world-stage { position: relative; cursor: grab; touch-action: pan-y; }
+.world-stage:active { cursor: grabbing; }
+
+.world-motion {
+  position: absolute;
+  right: 0;
+  bottom: .5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  background: rgb(10 12 35 / .5);
+  cursor: pointer;
+}
+.world-motion:hover { background: rgb(10 12 35 / .75); }
+.world-motion svg { width: 1rem; height: 1rem; fill: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .world-sky, .world-canvas { transition: none; }
+}

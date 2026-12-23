@@ -1,0 +1,42 @@
+/* Styles for shared/ui/controls.tsx. `.action` is a link that looks like a button. */
+[data-slot=button], .action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  font: 600 .9rem/1.5 var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-slot=button]:hover:not(:disabled), .action:hover { background: var(--accent-hover); }
+
+[data-variant=secondary], [data-variant=destructive] {
+  border-color: var(--field-border);
+  color: var(--ink);
+  background: transparent;
+}
+[data-variant=secondary]:hover:not(:disabled), [data-variant=destructive]:hover:not(:disabled) { background: var(--selected); }
+[data-variant=destructive] { border-color: currentColor; color: var(--danger); }
+
+[data-slot=input], [data-slot=textarea] {
+  width: 100%;
+  min-width: 0;
+  padding: .7rem .8rem;
+  border: 1px solid var(--field-border);
+  border-radius: .45rem;
+  color: var(--ink);
+  background: var(--canvas);
+  font: 400 1rem/1.55 var(--font-ui);
+}
+[aria-invalid=true] { border-color: var(--danger); }
+:disabled { opacity: .6; cursor: default; }
+
+::placeholder { color: var(--muted); }
+::selection { background: var(--accent); color: var(--on-accent); }

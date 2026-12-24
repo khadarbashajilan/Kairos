@@ -69,6 +69,10 @@ class Login(AccountEmail):
     password: Annotated[SecretStr, Field(min_length=1, max_length=128)]
 
 
+class EmailVerification(Login):
+    code: Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+
+
 class PasswordResetRequest(AccountEmail):
     pass
 

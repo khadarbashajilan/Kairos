@@ -1,4 +1,4 @@
-"""Send password reset links over SMTP."""
+"""Send password reset links and verification codes over SMTP."""
 
 from email.message import EmailMessage
 from html import escape
@@ -24,6 +24,23 @@ def send_reset_email(settings: SMTPSettings, recipient: str, reset_url: str) -> 
         f"<p>{instructions}</p>",
         subtype="html",
     )
+    _send(settings, message)
+
+
+def send_code_email(settings: SMTPSettings, recipient: str, code: str) -> None:
+    """Send a plain-text verification code through the configured TLS relay."""
+    message = EmailMessage()
+    message["From"] = settings.sender
+    message["To"] = recipient
+    message["Subject"] = "Your Kairos verification code"
+    message.set_content(
+        f"Your Kairos verification code is {code}\n\n"
+        "It expires in 10 minutes. If you didn't create an account, you can ignore this email.\n"
+    )
+    _send(settings, message)
+
+
+def _send(settings: SMTPSettings, message: EmailMessage) -> None:
     with SMTP_SSL(
         settings.host,
         settings.port,

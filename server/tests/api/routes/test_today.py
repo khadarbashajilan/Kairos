@@ -98,7 +98,8 @@ def test_account_zone_and_access(client, credentials, items, clock, delete_test_
     assert client.get("/api/today").json()["date"] == TOMORROW
     other = {"email": f"today-{uuid4()}@example.com", "password": credentials["password"]}
     try:
-        assert client.post("/api/auth/register", json={**other, "time_zone": "America/New_York"}).status_code == 201
+        body = {**other, "time_zone": "America/New_York"}
+        assert client.post("/api/auth/register", json=body, headers=HEADERS).status_code == 201
         assert client.post(LOGIN, json=other, headers=HEADERS).status_code == 200
         empty = {"date": DAY, "targets": [], "routine_occurrences": []}
         assert client.get("/api/today").json() == client.get(f"/api/calendar/{DAY}").json() == empty

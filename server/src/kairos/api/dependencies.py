@@ -3,11 +3,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, Depends, HTTPException, Request, status
+from fastapi import Cookie, Depends, Header, HTTPException, Request, status
 from sqlalchemy.engine import Engine
 
 from kairos.auth.service import resolve_session_account_id
-from kairos.config import Settings
+from kairos.config import PasswordResetDelivery, Settings
 
 
 SESSION_COOKIE = "__Host-kairos_session"
@@ -30,6 +30,18 @@ def require_auth_origin(settings: Settings, origin: str | None) -> bytes:
     if allowed_origin is None or signing_key is None or origin != str(allowed_origin).rstrip("/"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Untrusted request origin.")
     return bytes.fromhex(signing_key.get_secret_value())
+
+
+async def get_verification_delivery(
+    settings: Annotated[Settings, Depends(get_settings)],
+    origin: Annotated[str | None, Header()] = None,
+) -> PasswordResetDelivery:
+    """Return email delivery settings for a trusted request or raise HTTP 503 if unconfigured."""
+    delivery = settings.get_password_reset_delivery()
+    if delivery is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email verification is unavailable.")
+    require_auth_origin(settings, origin)
+    return delivery
 
 
 def require_account_id(

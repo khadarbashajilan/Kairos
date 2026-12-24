@@ -52,11 +52,22 @@ Run `docker compose --env-file server/.env logs -f api` to follow the logs, and 
 
 In Docker, nginx limits attempts per client address: login to 10 a minute, and registration and password reset to 5 a minute, each with a small burst. It answers `429` when exceeded, and `413` for bodies over 64 KB. The settings are in `client/nginx.conf`. Running the API without this proxy has no such limits.
 
+## Email verification
+
+New accounts verify their email with a code. `POST /api/auth/register` now needs the browser `Origin`, login configuration and a working SMTP relay, and emails a 6-digit code.
+
+| Endpoint | JSON body | Success |
+| --- | --- | --- |
+| `POST /api/auth/verify-email` | `email`, `password`, `code` | `204` |
+| `POST /api/auth/resend-code` | `email`, `password` | `202` |
+
+A code works for 10 minutes and allows five tries. A new one replaces it, at most once a minute and five times in 24 hours (`429` otherwise). Accounts created before this migration count as verified.
+
 ## Login
 
 `POST /api/auth/login` accepts a JSON email and password and returns the account with an HS256-signed JWT in a secure, `HttpOnly` cookie. The existing PostgreSQL session table stores the token digest for session rotation. Each successful login also deletes that account's expired sessions.
 
-To enable login, set `AUTH_ALLOWED_ORIGIN` to the exact browser origin, including the scheme and any non-default port. Generate `AUTH_JWT_SIGNING_KEY` with `openssl rand -hex 32` and save it in the server's secret configuration. Use the same key across API instances in a deployment. Startup rejects login configuration with a missing key. Requests with a missing or different `Origin` receive `403`. With no configured origin, registration remains available.
+To enable login, set `AUTH_ALLOWED_ORIGIN` to the exact browser origin, including the scheme and any non-default port. Generate `AUTH_JWT_SIGNING_KEY` with `openssl rand -hex 32` and save it in the server's secret configuration. Use the same key across API instances in a deployment. Startup rejects login configuration with a missing key. Requests with a missing or different `Origin` receive `403`. With no configured origin, registration returns `503`.
 
 Serve the browser app and `/api` over HTTPS on the same origin. For local use, plain HTTP is accepted only when the host is `localhost`, such as `http://localhost:8080`. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for login request rate, concurrency, and request-body size.
 

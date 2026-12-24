@@ -29,7 +29,7 @@ _INSERT_ACCOUNT = text("""
     RETURNING id, email, time_zone
 """)
 _FIND_ACCOUNT = text("""
-    SELECT id, email, time_zone, password_hash
+    SELECT id, email, time_zone, password_hash, email_verified_at
     FROM users WHERE email = :email
 """)
 _READ_ACCOUNT = text("SELECT id, email, time_zone FROM users WHERE id = :id")
@@ -57,21 +57,16 @@ def hash_password(password: SecretStr) -> str:
     return _password_hasher.hash(password.get_secret_value())
 
 
-def create_account(engine: Engine, registration: Registration) -> Account | None:
-    """Save a new account with a hashed password or return None for a duplicate email."""
+def insert_account(connection: Connection, registration: Registration) -> Account | None:
+    """Insert an unverified account with a hashed password or return None for a duplicate email."""
     values = {
         "email": registration.email,
         "time_zone": registration.time_zone,
         "password_hash": hash_password(registration.password),
     }
-
-    with engine.begin() as connection:
-        account = connection.execute(_INSERT_ACCOUNT, values).mappings().one_or_none()
-        if account is None:
-            return None
-
-        # Validate before committing so a failed response model rolls back the insert.
-        return Account.model_validate(account)
+    account = connection.execute(_INSERT_ACCOUNT, values).mappings().one_or_none()
+    # Validate inside the caller's transaction so a failed response model rolls back the insert.
+    return None if account is None else Account.model_validate(account)
 
 
 def read_account(engine: Engine, account_id: UUID) -> Account | None:
@@ -86,8 +81,8 @@ def lock_account_password(connection: Connection, user_id: UUID) -> str | None:
     return connection.execute(_LOCK_ACCOUNT_PASSWORD, {"user_id": user_id}).scalar_one_or_none()
 
 
-def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] | None:
-    """Return the account and verified hash so session creation can recheck it."""
+def authenticate_account(engine: Engine, login: Login) -> tuple[Account, str, bool] | None:
+    """Return the account, the matching password hash and whether the email is verified."""
     with engine.connect() as connection:
         result = connection.execute(_FIND_ACCOUNT, {"email": login.email})
         account_row = result.mappings().one_or_none()
@@ -100,7 +95,8 @@ def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] |
     if account_row is None or stored_hash is None or not password_matches:
         return None
 
-    return Account.model_validate(account_row), stored_hash
+    verified = account_row["email_verified_at"] is not None
+    return Account.model_validate(account_row), stored_hash, verified
 
 
 def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -> UUID | None:
@@ -145,10 +141,10 @@ def create_login_session(
 
     Replaces the presented session and removes the account's expired ones.
     """
-    authenticated = _authenticate_account(engine, login)
+    authenticated = authenticate_account(engine, login)
     if authenticated is None:
         return None
-    account, verified_hash = authenticated
+    account, verified_hash, _ = authenticated
 
     issued_at = datetime.now(UTC).replace(microsecond=0)
     expires_at = issued_at + timedelta(seconds=ttl_seconds)

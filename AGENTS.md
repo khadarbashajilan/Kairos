@@ -21,7 +21,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 
 ### Part 2: Docker
 
-- [ ] D1. Client Dockerfile: build with Node, serve with nginx, proxy `/api`, support client-side routes.
+- [x] D1. Client Dockerfile: build with Node, serve with nginx, proxy `/api`, support client-side routes.
 - [ ] D2. Root `compose.yaml` with `web`, `api` and `db`. Publish only `web`, on `http://localhost:8080`. It replaces `server/compose.yaml` and must keep using the existing database volume.
 - [ ] D3. Run migrations as a one-off step before the API starts.
 - [ ] D4. nginx rate limits for login, registration and password reset, plus a request size limit.
@@ -41,6 +41,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - 2026-12-24: Removed the 30-minute sentence from the A1 message at the user's request.
 - 2026-12-24: A1 committed as `abb55f2`.
 - 2026-12-24: A2 done. The new test failed before the fix; full backend suite then passed (76).
+- 2026-12-24: D1 done. Image builds; routes, API proxy (stub API), 404 for missing assets and non-root user checked.
 <!-- BRANCH TRACKER END -->
 
 ## 1. Role and Objective

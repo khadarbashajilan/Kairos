@@ -77,6 +77,13 @@ async def limit_address(request: Request) -> None:
         raise _too_many_attempts(window)
 
 
+def limit_password_email(email: str) -> None:
+    """Raise HTTP 429 after 10 password checks for one email in 15 minutes, from any address."""
+    window = timedelta(minutes=15)
+    if not allow_attempt("password-email", email, limit=10, window=window):
+        raise _too_many_attempts(window)
+
+
 def require_account_id(
     request: Request,
     engine: Annotated[Engine, Depends(get_engine)],

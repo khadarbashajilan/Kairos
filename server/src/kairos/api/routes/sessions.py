@@ -11,6 +11,7 @@ from kairos.api.dependencies import (
     SESSION_COOKIE,
     get_engine,
     get_settings,
+    limit_password_email,
     require_account_id,
     require_auth_origin,
 )
@@ -32,6 +33,7 @@ router = APIRouter()
     response_model=Account,
     responses={
         401: {"description": "Invalid email or password."},
+        429: {"description": "Too many attempts."},
         403: {"description": "Untrusted request origin, or the email is not verified."},
         503: {"description": "Database temporarily unavailable."},
     },
@@ -46,6 +48,7 @@ async def login(
 ) -> Account:
     """Verify credentials, set the session cookie, and return the account."""
     signing_key = require_auth_origin(settings, origin)
+    limit_password_email(credentials.email)
     try:
         session = await run_in_threadpool(
             create_login_session,

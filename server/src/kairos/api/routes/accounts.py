@@ -6,7 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.engine import Engine
 from starlette.concurrency import run_in_threadpool
 
-from kairos.api.dependencies import get_engine, get_verification_delivery
+from kairos.api.dependencies import (
+    get_engine,
+    get_verification_delivery,
+    limit_password_email,
+)
 from kairos.auth.schemas import Account, EmailVerification, Login, Registration
 from kairos.auth.verification import create_account, resend_code, verify_email
 from kairos.config import PasswordResetDelivery
@@ -15,7 +19,12 @@ from kairos.config import PasswordResetDelivery
 router = APIRouter()
 
 
-@router.post("/register", response_model=Account, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=Account,
+    status_code=status.HTTP_201_CREATED,
+    responses={429: {"description": "Too many attempts."}},
+)
 async def register(
     registration: Registration,
     engine: Annotated[Engine, Depends(get_engine)],
@@ -36,6 +45,7 @@ async def register(
     responses={
         400: {"description": "Invalid or expired code."},
         401: {"description": "Invalid email or password."},
+        429: {"description": "Too many attempts."},
     },
 )
 def confirm_email(
@@ -44,6 +54,7 @@ def confirm_email(
     delivery: Annotated[PasswordResetDelivery, Depends(get_verification_delivery)],
 ) -> Response:
     """Verify the account's email with its code. Each code allows five attempts."""
+    limit_password_email(verification.email)
     verified = verify_email(engine, verification, verification.code, delivery.signing_key)
     if verified is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password.")
@@ -58,7 +69,7 @@ def confirm_email(
     response_class=Response,
     responses={
         401: {"description": "Invalid email or password."},
-        429: {"description": "A send limit applies."},
+        429: {"description": "Too many attempts, or a send limit applies."},
     },
 )
 def send_new_code(
@@ -67,6 +78,7 @@ def send_new_code(
     delivery: Annotated[PasswordResetDelivery, Depends(get_verification_delivery)],
 ) -> Response:
     """Email a new code, at most once a minute and five times a day."""
+    limit_password_email(credentials.email)
     sent = resend_code(engine, credentials, delivery)
     if sent is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password.")

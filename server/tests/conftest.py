@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Callable, Iterator
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -10,8 +11,26 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
+from kairos.auth import rate_limit
 from kairos.config import ENV_FILE, SMTPSettings
-from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS
+from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS, mark_verified
+
+
+@pytest.fixture(autouse=True)
+def sent_codes() -> Iterator[dict[str, str]]:
+    """Capture verification codes by recipient so no test contacts a mail server."""
+    codes: dict[str, str] = {}
+    with patch(
+        "kairos.auth.verification.send_code_email",
+        side_effect=lambda _settings, recipient, code: codes.__setitem__(recipient, code),
+    ):
+        yield codes
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    """Start each test with no counted attempts, so one test cannot limit another."""
+    rate_limit.reset()
 
 
 @pytest.fixture
@@ -81,8 +100,9 @@ def credentials(
         "password": " login-test-password1! ",
     }
     try:
-        response = client.post("/api/auth/register", json=payload)
+        response = client.post("/api/auth/register", json=payload, headers={"Origin": ORIGIN})
         assert response.status_code == 201, response.text
+        mark_verified(payload["email"])
         yield payload
     finally:
         delete_test_account(payload["email"])
@@ -93,8 +113,9 @@ def reset_credentials(
     client: TestClient, delete_test_account: Callable[[str], None]
 ) -> Iterator[dict[str, str]]:
     payload = {"email": f"reset-{uuid4().hex}@example.com", "password": "old-test-password1!"}
-    response = client.post("/api/auth/register", json=payload)
+    response = client.post("/api/auth/register", json=payload, headers={"Origin": ORIGIN})
     assert response.status_code == 201, response.text
+    mark_verified(payload["email"])
     try:
         yield payload
     finally:

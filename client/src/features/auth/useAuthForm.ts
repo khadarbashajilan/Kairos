@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api/http";
 
-type AuthValues = { email: string; password: string };
+type AuthValues = { email: string; password: string; code: string };
 
 /**
  * Run `submit` when the form is sent, ignoring repeat clicks while it is in progress.
@@ -19,7 +19,8 @@ export function useAuthForm(submit: (values: AuthValues) => Promise<void>) {
     setError(undefined);
     setPending(true);
     try {
-      await submit({ email: String(data.get("email") ?? ""), password: String(data.get("password") ?? "") });
+      const value = (name: string) => String(data.get(name) ?? "");
+      await submit({ email: value("email"), password: value("password"), code: value("code") });
     } catch (cause) {
       setError(cause);
     } finally {

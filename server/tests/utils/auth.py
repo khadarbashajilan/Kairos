@@ -23,3 +23,12 @@ def session_hashes(email: str) -> set[bytes]:
             JOIN users ON users.id = auth_sessions.user_id
             WHERE users.email = :email
         """), {"email": email.lower()}).scalars())
+
+
+def mark_verified(email: str) -> None:
+    """Verify an account directly, for tests of behaviour after verification."""
+    with app.state.engine.begin() as connection:
+        connection.execute(
+            text("UPDATE users SET email_verified_at = now() WHERE email = :email"),
+            {"email": email.lower()},
+        )

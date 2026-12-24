@@ -42,6 +42,16 @@ jobs:
           SMTP__PASSWORD: ci-only
       - run: uv run --locked pytest -q
 
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target database server
+      - run: docker build --target api server
+      - run: docker build client
+
   check-and-deploy:
     needs: backend
     runs-on: ubuntu-latest

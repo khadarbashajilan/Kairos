@@ -1,5 +1,68 @@
 # AGENTS.md
 
+<!-- BRANCH TRACKER START: temporary, must not reach main -->
+## Active Branch: `feature/auth-and-docker`
+
+Temporary tracker for this branch. Read it before starting work. Tick a task only after its checks pass, and add a line to the log with the actual results.
+
+**Scope:** auth fixes and running the full app in Docker. Frontend tests are out of scope.
+
+### Part 1: Auth (pytest coverage required)
+
+- [x] A1. Tell the user on the forgot-password page to check the spam folder. The 30-minute resend behaviour stays unchanged and unmentioned, as the user chose.
+- [x] A2. Delete a user's expired sessions when they log in.
+- [ ] A3. Send reset emails after responding, so timing does not reveal whether an account exists.
+- [ ] A4. Check `Origin` on registration, as login already does.
+- [ ] A5. Add change password and sign out everywhere: API and a small account screen.
+
+### Auth in the frontend
+
+- F1 (deferred by the user, out of scope for this branch): "Sign in again" in `NoteEditor.tsx` can cost the user an unsaved note. Possible fix: open sign-in in a new tab and block saving under a different account.
+
+### Part 2: Docker
+
+- [x] D1. Client Dockerfile: build with Node, serve with nginx, proxy `/api`, support client-side routes.
+- [x] D2. Root `compose.yaml` with `web`, `api` and `db`. Publish `web` on `http://localhost:8080`, and `db` on `127.0.0.1:5432` for local tests. It replaces `server/compose.yaml` and must keep using the existing `kairos-postgres-data` volume.
+- [x] D3. Run migrations as a one-off step before the API starts.
+- [x] D4. nginx rate limits for login, registration and password reset, plus a request size limit.
+- [x] D5. Build the images in CI. Update the READMEs and `.env.example`.
+
+### Part 3: Verification and limits
+
+- [x] V1. Verify new accounts with a 6-digit emailed code: 10 minutes, 5 tries, 1 new code a minute, 5 a day, stored as a keyed hash. Existing accounts count as verified.
+- [x] V3. Protected routes also require a verified account, not only login.
+- [x] L1. Move all auth rate limits into the backend, held in memory (single server), then remove them from nginx.
+
+### Closing the branch
+
+1. Before merging, once every task is ticked or explicitly dropped, restore this file in the PR's last commit: `git fetch origin && git restore --source=origin/main --staged --worktree AGENTS.md`. Confirm that `git diff origin/main -- AGENTS.md` is empty.
+2. After the user confirms the merge, check that GitHub shows the PR as merged. Then switch to `main`, pull, and delete the branch locally and on `origin`.
+
+### Log
+
+- 2026-12-24: Branch created from `349f4df`. No tasks started.
+- 2026-12-24: Added F1, found by reading the code. Not reproduced in a browser yet.
+- 2026-12-24: F1 fix tried, then reverted at the user's request. Deferred.
+- 2026-12-24: A1 done as a message change. Lint and build passed; screenshot checked with a stubbed API.
+- 2026-12-24: Removed the 30-minute sentence from the A1 message at the user's request.
+- 2026-12-24: A1 committed as `abb55f2`.
+- 2026-12-24: A2 done. The new test failed before the fix; full backend suite then passed (76).
+- 2026-12-24: D1 done. Image builds; routes, API proxy (stub API), 404 for missing assets and non-root user checked.
+- 2026-12-24: D2 and D3 done. Full app checked on a restored copy, then started on the real volume (1 user, 2 notes intact). The `kairos-postgres` container is stopped; backup in `~/kairos-backups/`.
+- 2026-12-24: D2 and D3 committed as `bb23ee5`; user confirmed the app works.
+- 2026-12-24: D4 done. Against the running stack: 429 after the burst, `/auth/me` unlimited, 413 for a 100 KB body.
+- 2026-12-24: D4 committed as `e509b08`.
+- 2026-12-24: D5 done. Image builds passed locally; the new CI job has not run on GitHub yet.
+- 2026-12-24: D5 committed as `fa3ba4b`. Added V1, V2 and L1; no code yet. Verification is now in scope.
+- 2026-12-24: V2 removed by the user; forgot password keeps the link. Starting V1.
+- 2026-12-24: V1 done. Backend suite passed (86); lint, build and a stubbed browser run passed. Not tested with real email; not applied to the running database.
+- 2026-12-24: Verification work re-split into 5 commits (old ones on `backup/v1-two-commits`).
+- 2026-12-24: V3 done. The new test failed before the fix; full backend suite then passed (87).
+- 2026-12-24: Refresh token (R1) discussed and dropped by the user.
+- 2026-12-24: L1 done. Backend suite passed; limits and visitor address checked in a throwaway Docker stack. Not committed or applied to the running app.
+- 2026-12-24: L1 switched from a table to in-memory counters at the user's request; migration 0005 removed.
+<!-- BRANCH TRACKER END -->
+
 ## 1. Role and Objective
 
 Act as an experienced full-stack software engineer responsible for building reliable, secure, maintainable and production-ready applications.

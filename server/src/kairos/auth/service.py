@@ -29,7 +29,7 @@ _INSERT_ACCOUNT = text("""
     RETURNING id, email, time_zone
 """)
 _FIND_ACCOUNT = text("""
-    SELECT id, email, time_zone, password_hash
+    SELECT id, email, time_zone, password_hash, email_verified_at
     FROM users WHERE email = :email
 """)
 _READ_ACCOUNT = text("SELECT id, email, time_zone FROM users WHERE id = :id")
@@ -37,10 +37,17 @@ _LOCK_ACCOUNT_PASSWORD = text("""
     SELECT password_hash FROM users WHERE id = :user_id FOR NO KEY UPDATE
 """)
 _REVOKE_SESSION = text("DELETE FROM auth_sessions WHERE token_hash = :token_hash")
+_DELETE_EXPIRED_SESSIONS = text("""
+    DELETE FROM auth_sessions WHERE user_id = :user_id AND expires_at <= now()
+""")
 _INSERT_SESSION = text("""
     INSERT INTO auth_sessions (token_hash, user_id, expires_at)
     VALUES (:token_hash, :user_id, :expires_at)
 """)
+
+
+class EmailNotVerified(Exception):
+    """The credentials are correct but the account's email is not verified yet."""
 
 
 @dataclass(frozen=True)
@@ -54,21 +61,16 @@ def hash_password(password: SecretStr) -> str:
     return _password_hasher.hash(password.get_secret_value())
 
 
-def create_account(engine: Engine, registration: Registration) -> Account | None:
-    """Save a new account with a hashed password or return None for a duplicate email."""
+def insert_account(connection: Connection, registration: Registration) -> Account | None:
+    """Insert an unverified account with a hashed password or return None for a duplicate email."""
     values = {
         "email": registration.email,
         "time_zone": registration.time_zone,
         "password_hash": hash_password(registration.password),
     }
-
-    with engine.begin() as connection:
-        account = connection.execute(_INSERT_ACCOUNT, values).mappings().one_or_none()
-        if account is None:
-            return None
-
-        # Validate before committing so a failed response model rolls back the insert.
-        return Account.model_validate(account)
+    account = connection.execute(_INSERT_ACCOUNT, values).mappings().one_or_none()
+    # Validate inside the caller's transaction so a failed response model rolls back the insert.
+    return None if account is None else Account.model_validate(account)
 
 
 def read_account(engine: Engine, account_id: UUID) -> Account | None:
@@ -83,8 +85,8 @@ def lock_account_password(connection: Connection, user_id: UUID) -> str | None:
     return connection.execute(_LOCK_ACCOUNT_PASSWORD, {"user_id": user_id}).scalar_one_or_none()
 
 
-def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] | None:
-    """Return the account and verified hash so session creation can recheck it."""
+def authenticate_account(engine: Engine, login: Login) -> tuple[Account, str, bool] | None:
+    """Return the account, the matching password hash and whether the email is verified."""
     with engine.connect() as connection:
         result = connection.execute(_FIND_ACCOUNT, {"email": login.email})
         account_row = result.mappings().one_or_none()
@@ -97,11 +99,12 @@ def _authenticate_account(engine: Engine, login: Login) -> tuple[Account, str] |
     if account_row is None or stored_hash is None or not password_matches:
         return None
 
-    return Account.model_validate(account_row), stored_hash
+    verified = account_row["email_verified_at"] is not None
+    return Account.model_validate(account_row), stored_hash, verified
 
 
 def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -> UUID | None:
-    """Resolve a signed cookie only while its matching database session is active."""
+    """Resolve a signed cookie only while its session is active and its account is verified."""
     try:
         claims = jwt.decode(
             token, signing_key, algorithms=[_SESSION_ALGORITHM],
@@ -114,8 +117,10 @@ def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -
 
     with engine.connect() as connection:
         return connection.execute(text("""
-            SELECT user_id FROM auth_sessions
-            WHERE token_hash = :token_hash AND user_id = :subject AND expires_at > now()
+            SELECT s.user_id FROM auth_sessions AS s
+            JOIN users AS u ON u.id = s.user_id
+            WHERE s.token_hash = :token_hash AND s.user_id = :subject AND s.expires_at > now()
+                AND u.email_verified_at IS NOT NULL
         """), {"token_hash": sha256(token.encode()).digest(), "subject": subject}).scalar_one_or_none()
 
 
@@ -138,11 +143,16 @@ def create_login_session(
     signing_key: bytes,
     previous_token: str | None,
 ) -> LoginSession | None:
-    """Issue and store a session after authentication, replacing the presented session."""
-    authenticated = _authenticate_account(engine, login)
+    """Issue and store a session after authentication.
+
+    Replaces the presented session and removes the account's expired ones.
+    """
+    authenticated = authenticate_account(engine, login)
     if authenticated is None:
         return None
-    account, verified_hash = authenticated
+    account, verified_hash, email_verified = authenticated
+    if not email_verified:
+        raise EmailNotVerified
 
     issued_at = datetime.now(UTC).replace(microsecond=0)
     expires_at = issued_at + timedelta(seconds=ttl_seconds)
@@ -162,6 +172,7 @@ def create_login_session(
             return None
         if previous_token:
             _delete_session(connection, previous_token)
+        connection.execute(_DELETE_EXPIRED_SESSIONS, {"user_id": account.id})
         connection.execute(
             _INSERT_SESSION,
             {

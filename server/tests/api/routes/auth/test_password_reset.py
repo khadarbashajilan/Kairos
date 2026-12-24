@@ -52,7 +52,7 @@ def test_reset_blocks_in_flight_login_with_old_password(
     token = request_token(client, reset_credentials["email"])
     verified = Event()
     resume = Event()
-    authenticate = service._authenticate_account
+    authenticate = service.authenticate_account
 
     def pause_after_verification(engine, login):
         account = authenticate(engine, login)
@@ -62,7 +62,7 @@ def test_reset_blocks_in_flight_login_with_old_password(
         return account
 
     with (
-        patch.object(service, "_authenticate_account", side_effect=pause_after_verification),
+        patch.object(service, "authenticate_account", side_effect=pause_after_verification),
         ThreadPoolExecutor(max_workers=1) as executor,
     ):
         login = executor.submit(client.post, "/api/auth/login", json=reset_credentials, headers=HEADERS)

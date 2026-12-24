@@ -15,15 +15,23 @@ from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 from app import app
 from kairos.auth.schemas import Account
+from tests.utils.auth import ORIGIN, SIGNING_KEY
 
 
 REGISTER = "/api/auth/register"
 
 
 @pytest.fixture
-def client(database_env: None) -> Iterator[TestClient]:
+def auth_env(database_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Registration emails a code, so it needs the origin and signing key."""
+    monkeypatch.setenv("AUTH_ALLOWED_ORIGIN", ORIGIN)
+    monkeypatch.setenv("AUTH_JWT_SIGNING_KEY", SIGNING_KEY)
+
+
+@pytest.fixture
+def client(auth_env: None) -> Iterator[TestClient]:
     """Start the app for HTTP requests and shut it down after the test."""
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Origin": ORIGIN}) as client:
         yield client
 
 
@@ -136,10 +144,10 @@ def test_register_rejects_password_outside_policy(
 
 
 def test_roll_back_if_account_response_validation_fails(
-    database_env: None, payload: dict[str, str]
+    auth_env: None, payload: dict[str, str]
 ) -> None:
     """Verify account validation failure returns 500 and leaves no user row."""
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with TestClient(app, raise_server_exceptions=False, headers={"Origin": ORIGIN}) as client:
         with patch.object(Account, "model_validate", side_effect=ValueError):
             response = client.post(REGISTER, json=payload)
 

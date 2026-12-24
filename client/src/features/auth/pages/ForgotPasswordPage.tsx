@@ -20,7 +20,7 @@ export function ForgotPasswordPage() {
     <AuthCard heading={sent ? "Check your inbox" : "Forgot password?"}
       links={<ButtonLink variant="secondary" to="/login">Back to sign in</ButtonLink>}>
       {sent ? (
-        <p role="status">If an account uses that email, a reset link will arrive shortly.</p>
+        <p role="status">If an account uses that email, a reset link will arrive shortly. Check your spam folder too.</p>
       ) : (
         <AuthForm form={form} submitLabel="Send reset link">
           <p>Enter the email you use for Kairos.</p>

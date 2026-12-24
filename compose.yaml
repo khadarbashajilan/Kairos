@@ -1,0 +1,62 @@
+# The whole app. Run from the project root:
+#   docker compose --env-file server/.env up -d --build
+name: kairos
+
+services:
+  db:
+    build:
+      context: server
+      target: database
+    environment:
+      POSTGRES_USER: kairos
+      POSTGRES_DB: kairos
+      # Applies when the volume is empty. An existing database keeps its own password.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in server/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      # Local only, for running the backend and its tests outside Docker.
+      - "127.0.0.1:${KAIROS_DB_PORT:-5432}:5432"
+    restart: unless-stopped
+
+  migrate:
+    build: &api-build
+      context: server
+      target: api
+    image: kairos-api
+    command: ["alembic", "upgrade", "head"]
+    env_file: &api-env-file ${KAIROS_ENV_FILE:-server/.env}
+    environment: &api-environment
+      DATABASE_URL: postgresql+psycopg://kairos:${POSTGRES_PASSWORD}@db:5432/kairos
+      AUTH_ALLOWED_ORIGIN: http://localhost:${KAIROS_PORT:-8080}
+      # Believe the visitor address sent by the proxy. Safe only while the API's port is not published.
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: *api-build
+    image: kairos-api
+    env_file: *api-env-file
+    environment: *api-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build: client
+    image: kairos-web
+    ports:
+      - "127.0.0.1:${KAIROS_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    # External, so `docker compose down -v` cannot delete your data.
+    external: true
+    name: ${KAIROS_DB_VOLUME:-kairos-postgres-data}

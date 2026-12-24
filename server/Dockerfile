@@ -1,6 +1,6 @@
 FROM postgres:17 AS database
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --start-interval=2s \
     CMD pg_isready -q -h 127.0.0.1 -t 2 -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-${POSTGRES_USER:-postgres}}"
 
 FROM ghcr.io/astral-sh/uv:0.12.23 AS uv
@@ -26,6 +26,6 @@ RUN chmod -R a+rX alembic.ini migrations src
 
 USER 10001:10001
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --start-interval=2s \
     CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]

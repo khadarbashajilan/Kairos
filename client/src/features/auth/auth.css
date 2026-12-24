@@ -12,6 +12,8 @@
 .auth-card { width: min(100%, 22rem); }
 .auth-card > p { margin-top: 1rem; }
 .auth-card form { display: grid; gap: 1.15rem; margin-top: 1.6rem; }
+/* The verification step's second action, below its form. */
+.auth-card form ~ button { width: 100%; margin-top: .75rem; }
 .auth-card nav {
   gap: .75rem;
   margin-top: 1.6rem;

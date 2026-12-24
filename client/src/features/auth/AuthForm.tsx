@@ -39,6 +39,18 @@ export function EmailField({ error }: FieldProps) {
   );
 }
 
+/** The six digits from a verification email, submitted as `code`. */
+export function CodeField({ error }: FieldProps) {
+  return (
+    <label>
+      6-digit code
+      <Input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
+        maxLength={6} required aria-invalid={Boolean(error)} />
+      {error && <small>{error}</small>}
+    </label>
+  );
+}
+
 /** Password input for someone who already has an account, submitted as `password`. */
 export function CurrentPasswordField({ error }: FieldProps) {
   return (

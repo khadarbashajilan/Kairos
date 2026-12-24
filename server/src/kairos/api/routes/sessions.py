@@ -11,11 +11,17 @@ from kairos.api.dependencies import (
     SESSION_COOKIE,
     get_engine,
     get_settings,
+    limit_password_email,
     require_account_id,
     require_auth_origin,
 )
 from kairos.auth.schemas import Account, Login
-from kairos.auth.service import create_login_session, read_account, revoke_session
+from kairos.auth.service import (
+    EmailNotVerified,
+    create_login_session,
+    read_account,
+    revoke_session,
+)
 from kairos.config import Settings
 
 
@@ -27,7 +33,8 @@ router = APIRouter()
     response_model=Account,
     responses={
         401: {"description": "Invalid email or password."},
-        403: {"description": "Untrusted request origin."},
+        429: {"description": "Too many attempts."},
+        403: {"description": "Untrusted request origin, or the email is not verified."},
         503: {"description": "Database temporarily unavailable."},
     },
 )
@@ -41,14 +48,18 @@ async def login(
 ) -> Account:
     """Verify credentials, set the session cookie, and return the account."""
     signing_key = require_auth_origin(settings, origin)
-    session = await run_in_threadpool(
-        create_login_session,
-        engine,
-        credentials,
-        ttl_seconds=settings.auth_session_ttl_seconds,
-        signing_key=signing_key,
-        previous_token=previous_token,
-    )
+    limit_password_email(credentials.email)
+    try:
+        session = await run_in_threadpool(
+            create_login_session,
+            engine,
+            credentials,
+            ttl_seconds=settings.auth_session_ttl_seconds,
+            signing_key=signing_key,
+            previous_token=previous_token,
+        )
+    except EmailNotVerified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Verify your email to sign in.") from None
     if session is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password.")
 

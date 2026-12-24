@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from app import app
 from kairos.api.routes.planning import current_instant
 from kairos.planning import service
-from tests.utils.auth import LOGIN, ORIGIN
+from tests.utils.auth import LOGIN, ORIGIN, mark_verified
 
 HEADERS = {"Origin": ORIGIN}
 DAY = "2026-03-08"
@@ -100,6 +100,7 @@ def test_account_zone_and_access(client, credentials, items, clock, delete_test_
     try:
         body = {**other, "time_zone": "America/New_York"}
         assert client.post("/api/auth/register", json=body, headers=HEADERS).status_code == 201
+        mark_verified(other["email"])
         assert client.post(LOGIN, json=other, headers=HEADERS).status_code == 200
         empty = {"date": DAY, "targets": [], "routine_occurrences": []}
         assert client.get("/api/today").json() == client.get(f"/api/calendar/{DAY}").json() == empty

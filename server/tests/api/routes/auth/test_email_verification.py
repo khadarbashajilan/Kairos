@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
-from tests.utils.auth import ORIGIN
-from .password_reset import HEADERS
+from tests.utils.auth import LOGIN, ORIGIN, session_hashes
+from .password_reset import HEADERS, NEW_PASSWORD, RESET, request_token
 
 REGISTER = "/api/auth/register"
 VERIFY = "/api/auth/verify-email"
@@ -41,22 +41,19 @@ def age(email: str, assignment: str) -> None:
         """), {"email": email})
 
 
-def is_verified(email: str) -> bool:
-    with app.state.engine.connect() as connection:
-        return connection.execute(
-            text("SELECT email_verified_at IS NOT NULL FROM users WHERE email = :email"), {"email": email}
-        ).scalar_one()
-
-
-def test_only_the_right_code_verifies(
+def test_login_works_only_after_the_right_code(
     client: TestClient, account: dict[str, str], sent_codes: dict[str, str]
 ) -> None:
     code = sent_codes[account["email"]]
     assert len(code) == 6 and code.isdigit()
+    response = client.post(LOGIN, json=account, headers=HEADERS)
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Verify your email to sign in."}
+    assert session_hashes(account["email"]) == set()
+
     assert client.post(VERIFY, json={**account, "code": wrong(code)}, headers=HEADERS).status_code == 400
-    assert not is_verified(account["email"])
     assert client.post(VERIFY, json={**account, "code": code}, headers=HEADERS).status_code == 204
-    assert is_verified(account["email"])
+    assert client.post(LOGIN, json=account, headers=HEADERS).status_code == 200
 
 
 def test_code_stops_working_after_five_wrong_tries(
@@ -105,7 +102,7 @@ def test_requires_the_password_and_trusted_origin(
     assert client.post(path, json={**body, "password": "wrong"}, headers=HEADERS).status_code == 401
     assert client.post(path, json=body).status_code == 403
     assert client.post(path, json=body, headers={"Origin": "https://other.test"}).status_code == 403
-    assert not is_verified(account["email"])
+    assert client.post(LOGIN, json=account, headers=HEADERS).status_code == 403
 
 
 def test_register_requires_trusted_origin(client: TestClient) -> None:
@@ -124,3 +121,9 @@ def test_failed_delivery_allows_an_immediate_retry(
         assert payload["email"] in sent_codes
     finally:
         delete_test_account(payload["email"])
+
+
+def test_password_reset_also_verifies(client: TestClient, account: dict[str, str]) -> None:
+    token = request_token(client, account["email"])
+    assert client.post(RESET, json={"token": token, "password": NEW_PASSWORD}, headers=HEADERS).status_code == 204
+    assert client.post(LOGIN, json={**account, "password": NEW_PASSWORD}, headers=HEADERS).status_code == 200

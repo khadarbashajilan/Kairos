@@ -46,6 +46,10 @@ _INSERT_SESSION = text("""
 """)
 
 
+class EmailNotVerified(Exception):
+    """The credentials are correct but the account's email is not verified yet."""
+
+
 @dataclass(frozen=True)
 class LoginSession:
     account: Account
@@ -144,7 +148,9 @@ def create_login_session(
     authenticated = authenticate_account(engine, login)
     if authenticated is None:
         return None
-    account, verified_hash, _ = authenticated
+    account, verified_hash, email_verified = authenticated
+    if not email_verified:
+        raise EmailNotVerified
 
     issued_at = datetime.now(UTC).replace(microsecond=0)
     expires_at = issued_at + timedelta(seconds=ttl_seconds)

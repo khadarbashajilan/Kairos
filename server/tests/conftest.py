@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app import app
 from kairos.config import ENV_FILE, SMTPSettings
-from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS
+from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS, mark_verified
 
 
 @pytest.fixture(autouse=True)
@@ -95,6 +95,7 @@ def credentials(
     try:
         response = client.post("/api/auth/register", json=payload, headers={"Origin": ORIGIN})
         assert response.status_code == 201, response.text
+        mark_verified(payload["email"])
         yield payload
     finally:
         delete_test_account(payload["email"])
@@ -107,6 +108,7 @@ def reset_credentials(
     payload = {"email": f"reset-{uuid4().hex}@example.com", "password": "old-test-password1!"}
     response = client.post("/api/auth/register", json=payload, headers={"Origin": ORIGIN})
     assert response.status_code == 201, response.text
+    mark_verified(payload["email"])
     try:
         yield payload
     finally:

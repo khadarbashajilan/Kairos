@@ -54,14 +54,14 @@ In Docker, nginx limits attempts per client address: login to 10 a minute, and r
 
 ## Email verification
 
-New accounts verify their email with a code. `POST /api/auth/register` now needs the browser `Origin`, login configuration and a working SMTP relay, and emails a 6-digit code.
+New accounts must verify their email before signing in. `POST /api/auth/register` now needs the browser `Origin`, login configuration and a working SMTP relay, and emails a 6-digit code.
 
 | Endpoint | JSON body | Success |
 | --- | --- | --- |
 | `POST /api/auth/verify-email` | `email`, `password`, `code` | `204` |
 | `POST /api/auth/resend-code` | `email`, `password` | `202` |
 
-A code works for 10 minutes and allows five tries. A new one replaces it, at most once a minute and five times in 24 hours (`429` otherwise). Accounts created before this migration count as verified.
+A code works for 10 minutes and allows five tries. A new one replaces it, at most once a minute and five times in 24 hours (`429` otherwise). Login with correct credentials on an unverified account returns `403`. A completed password reset also verifies the account. Accounts created before this migration count as verified.
 
 ## Login
 

@@ -28,6 +28,9 @@ _FIND_RESET = text("""
     SELECT user_id FROM password_resets
     WHERE nonce = :nonce AND expires_at > clock_timestamp()
 """)
+_VERIFY_EMAIL = text("""
+    UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = :user_id
+""")
 _CONSUME_RESET = text("""
     DELETE FROM password_resets
     WHERE user_id = :user_id AND nonce = :nonce AND expires_at > clock_timestamp()
@@ -87,4 +90,5 @@ def reset_password(engine: Engine, reset: PasswordReset, signing_key: bytes) -> 
             return False
         connection.execute(_UPDATE_PASSWORD, {"user_id": user_id, "password_hash": password_hash})
         connection.execute(_REVOKE_SESSIONS, {"user_id": user_id})
+        connection.execute(_VERIFY_EMAIL, {"user_id": user_id})
     return True

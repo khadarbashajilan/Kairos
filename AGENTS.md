@@ -1,5 +1,46 @@
 # AGENTS.md
 
+<!-- BRANCH TRACKER START: temporary, must not reach main -->
+## Active Branch: `feature/auth-and-docker`
+
+Temporary tracker for this branch. Read it before starting work. Tick a task only after its checks pass, and add a line to the log with the actual results.
+
+**Scope:** auth fixes and running the full app in Docker. Frontend tests and email verification are out of scope.
+
+### Part 1: Auth (pytest coverage required)
+
+- [x] A1. Tell the user on the forgot-password page to check the spam folder. The 30-minute resend behaviour stays unchanged and unmentioned, as the user chose.
+- [ ] A2. Delete a user's expired sessions when they log in.
+- [ ] A3. Send reset emails after responding, so timing does not reveal whether an account exists.
+- [ ] A4. Check `Origin` on registration, as login already does.
+- [ ] A5. Add change password and sign out everywhere: API and a small account screen.
+
+### Auth in the frontend
+
+- F1 (deferred by the user, out of scope for this branch): "Sign in again" in `NoteEditor.tsx` can cost the user an unsaved note. Possible fix: open sign-in in a new tab and block saving under a different account.
+
+### Part 2: Docker
+
+- [ ] D1. Client Dockerfile: build with Node, serve with nginx, proxy `/api`, support client-side routes.
+- [ ] D2. Root `compose.yaml` with `web`, `api` and `db`. Publish only `web`, on `http://localhost:8080`. It replaces `server/compose.yaml` and must keep using the existing database volume.
+- [ ] D3. Run migrations as a one-off step before the API starts.
+- [ ] D4. nginx rate limits for login, registration and password reset, plus a request size limit.
+- [ ] D5. Build the images in CI. Update the READMEs and `.env.example`.
+
+### Closing the branch
+
+1. Before merging, once every task is ticked or explicitly dropped, restore this file in the PR's last commit: `git fetch origin && git restore --source=origin/main --staged --worktree AGENTS.md`. Confirm that `git diff origin/main -- AGENTS.md` is empty.
+2. After the user confirms the merge, check that GitHub shows the PR as merged. Then switch to `main`, pull, and delete the branch locally and on `origin`.
+
+### Log
+
+- 2026-12-24: Branch created from `349f4df`. No tasks started.
+- 2026-12-24: Added F1, found by reading the code. Not reproduced in a browser yet.
+- 2026-12-24: F1 fix tried, then reverted at the user's request. Deferred.
+- 2026-12-24: A1 done as a message change. Lint and build passed; screenshot checked with a stubbed API.
+- 2026-12-24: Removed the 30-minute sentence from the A1 message at the user's request.
+<!-- BRANCH TRACKER END -->
+
 ## 1. Role and Objective
 
 Act as an experienced full-stack software engineer responsible for building reliable, secure, maintainable and production-ready applications.

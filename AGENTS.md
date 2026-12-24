@@ -31,7 +31,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 
 - [x] V1. Verify new accounts with a 6-digit emailed code: 10 minutes, 5 tries, 1 new code a minute, 5 a day, stored as a keyed hash. Existing accounts count as verified.
 - [x] V3. Protected routes also require a verified account, not only login.
-- [ ] L1. Move all auth rate limits into the backend, stored in PostgreSQL, then remove them from nginx.
+- [x] L1. Move all auth rate limits into the backend, held in memory (single server), then remove them from nginx.
 
 ### Closing the branch
 
@@ -58,6 +58,9 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - 2026-12-24: V1 done. Backend suite passed (86); lint, build and a stubbed browser run passed. Not tested with real email; not applied to the running database.
 - 2026-12-24: Verification work re-split into 5 commits (old ones on `backup/v1-two-commits`).
 - 2026-12-24: V3 done. The new test failed before the fix; full backend suite then passed (87).
+- 2026-12-24: Refresh token (R1) discussed and dropped by the user.
+- 2026-12-24: L1 done. Backend suite passed; limits and visitor address checked in a throwaway Docker stack. Not committed or applied to the running app.
+- 2026-12-24: L1 switched from a table to in-memory counters at the user's request; migration 0005 removed.
 <!-- BRANCH TRACKER END -->
 
 ## 1. Role and Objective

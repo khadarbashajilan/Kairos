@@ -196,3 +196,34 @@ def test_login_rolls_back_revocation_when_insert_fails(
     assert response.json() == {"detail": "Internal server error."}
     assert "set-cookie" not in response.headers
     assert session_hashes(credentials["email"]) == {original_hash}
+
+
+def test_login_removes_only_the_accounts_expired_sessions(
+    client: TestClient, credentials: dict[str, str], reset_credentials: dict[str, str]
+) -> None:
+    """Delete this account's expired sessions, keeping active ones and other accounts' rows."""
+    expired, active, other = (token_urlsafe(32).encode() for _ in range(3))
+    with app.state.engine.begin() as connection:
+        for token, account, lifetime in (
+            (expired, credentials, "-1 minute"),
+            (active, credentials, "1 hour"),
+            (other, reset_credentials, "-1 minute"),
+        ):
+            connection.execute(text("""
+                INSERT INTO auth_sessions (token_hash, user_id, expires_at)
+                SELECT :token_hash, id, now() + CAST(:lifetime AS interval)
+                FROM users WHERE email = :email
+            """), {
+                "token_hash": sha256(token).digest(),
+                "email": account["email"].lower(),
+                "lifetime": lifetime,
+            })
+
+    response = client.post(LOGIN, json=credentials, headers={"Origin": ORIGIN})
+
+    assert response.status_code == 200
+    assert session_hashes(credentials["email"]) == {
+        sha256(active).digest(),
+        sha256(response.cookies[COOKIE].encode()).digest(),
+    }
+    assert session_hashes(reset_credentials["email"]) == {sha256(other).digest()}

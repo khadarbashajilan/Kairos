@@ -37,6 +37,9 @@ _LOCK_ACCOUNT_PASSWORD = text("""
     SELECT password_hash FROM users WHERE id = :user_id FOR NO KEY UPDATE
 """)
 _REVOKE_SESSION = text("DELETE FROM auth_sessions WHERE token_hash = :token_hash")
+_DELETE_EXPIRED_SESSIONS = text("""
+    DELETE FROM auth_sessions WHERE user_id = :user_id AND expires_at <= now()
+""")
 _INSERT_SESSION = text("""
     INSERT INTO auth_sessions (token_hash, user_id, expires_at)
     VALUES (:token_hash, :user_id, :expires_at)
@@ -138,7 +141,10 @@ def create_login_session(
     signing_key: bytes,
     previous_token: str | None,
 ) -> LoginSession | None:
-    """Issue and store a session after authentication, replacing the presented session."""
+    """Issue and store a session after authentication.
+
+    Replaces the presented session and removes the account's expired ones.
+    """
     authenticated = _authenticate_account(engine, login)
     if authenticated is None:
         return None
@@ -162,6 +168,7 @@ def create_login_session(
             return None
         if previous_token:
             _delete_session(connection, previous_token)
+        connection.execute(_DELETE_EXPIRED_SESSIONS, {"user_id": account.id})
         connection.execute(
             _INSERT_SESSION,
             {

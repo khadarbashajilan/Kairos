@@ -10,7 +10,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 ### Part 1: Auth (pytest coverage required)
 
 - [x] A1. Tell the user on the forgot-password page to check the spam folder. The 30-minute resend behaviour stays unchanged and unmentioned, as the user chose.
-- [ ] A2. Delete a user's expired sessions when they log in.
+- [x] A2. Delete a user's expired sessions when they log in.
 - [ ] A3. Send reset emails after responding, so timing does not reveal whether an account exists.
 - [ ] A4. Check `Origin` on registration, as login already does.
 - [ ] A5. Add change password and sign out everywhere: API and a small account screen.
@@ -39,6 +39,8 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - 2026-12-24: F1 fix tried, then reverted at the user's request. Deferred.
 - 2026-12-24: A1 done as a message change. Lint and build passed; screenshot checked with a stubbed API.
 - 2026-12-24: Removed the 30-minute sentence from the A1 message at the user's request.
+- 2026-12-24: A1 committed as `abb55f2`.
+- 2026-12-24: A2 done. The new test failed before the fix; full backend suite then passed (76).
 <!-- BRANCH TRACKER END -->
 
 ## 1. Role and Objective

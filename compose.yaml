@@ -29,6 +29,8 @@ services:
     environment: &api-environment
       DATABASE_URL: postgresql+psycopg://kairos:${POSTGRES_PASSWORD}@db:5432/kairos
       AUTH_ALLOWED_ORIGIN: http://localhost:${KAIROS_PORT:-8080}
+      # Believe the visitor address sent by the proxy. Safe only while the API's port is not published.
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       db:
         condition: service_healthy

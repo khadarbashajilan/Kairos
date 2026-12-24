@@ -14,7 +14,7 @@ The API listens on `127.0.0.1:8080` by default. For development, run `./start.sh
 
 API connections use a 10-second PostgreSQL statement timeout. Set `DATABASE_STATEMENT_TIMEOUT_MS` to tune it. Alembic uses the database's own timeout settings.
 
-Before exposing registration publicly, configure the reverse proxy to limit request rate, concurrent registration requests, and request-body size.
+Before exposing registration publicly, configure the reverse proxy to limit concurrent requests and request-body size. Request rates are [limited by the API](#rate-limits).
 
 ## Code layout
 
@@ -50,7 +50,18 @@ Compose sets `DATABASE_URL` and `AUTH_ALLOWED_ORIGIN` itself, replacing the valu
 
 Run `docker compose --env-file server/.env logs -f api` to follow the logs, and replace `logs -f api` with `down` to stop. The volume is external, so `down` never deletes your data. Never run two PostgreSQL containers on the same volume.
 
-In Docker, nginx limits attempts per client address: login to 10 a minute, and registration and password reset to 5 a minute, each with a small burst. It answers `429` when exceeded, and `413` for bodies over 64 KB. The settings are in `client/nginx.conf`. Running the API without this proxy has no such limits.
+## Rate limits
+
+The API counts attempts in memory and answers `429` with `Retry-After`, however the frontend is hosted. This assumes one API process: counts reset on restart, and several processes or servers would each count separately.
+
+| Endpoints | Per client address | Per email |
+| --- | --- | --- |
+| login, verify-email, resend-code (shared) | 10 a minute | 10 in 15 minutes |
+| register | 5 a minute | |
+| forgot-password | 5 a minute | |
+| reset-password | 10 a minute | |
+
+The email limit means someone else can block your sign-in for up to 15 minutes. Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's address and have it send `X-Forwarded-For`, or all visitors share one limit. In Docker, nginx does this and also answers `413` for bodies over 64 KB.
 
 ## Email verification
 
@@ -69,7 +80,7 @@ A code works for 10 minutes and allows five tries. A new one replaces it, at mos
 
 To enable login, set `AUTH_ALLOWED_ORIGIN` to the exact browser origin, including the scheme and any non-default port. Generate `AUTH_JWT_SIGNING_KEY` with `openssl rand -hex 32` and save it in the server's secret configuration. Use the same key across API instances in a deployment. Startup rejects login configuration with a missing key. Requests with a missing or different `Origin` receive `403`. With no configured origin, registration returns `503`.
 
-Serve the browser app and `/api` over HTTPS on the same origin. For local use, plain HTTP is accepted only when the host is `localhost`, such as `http://localhost:8080`. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for login request rate, concurrency, and request-body size.
+Serve the browser app and `/api` over HTTPS on the same origin. For local use, plain HTTP is accepted only when the host is `localhost`, such as `http://localhost:8080`. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for concurrency and request-body size.
 
 ## Logout
 
@@ -88,7 +99,7 @@ Apply the latest migration and configure login with an HTTPS origin, or `http://
 
 The email links to `/reset-password#token=…` on the configured origin. The link expires 30 minutes after the request. Repeat requests during that window leave the original token valid. The browser page reads the token from the URL fragment and submits it with the new password to the reset API. After a reset, sign in with the new password.
 
-The API sends eligible reset emails during the request, after committing the token. SMTP failures are logged by error type and release the token so the user can retry. The public response stays generic. Requests that contact SMTP can take longer than those for unknown addresses. Configure proxy rate, concurrency, and body-size limits before public deployment.
+The API sends eligible reset emails during the request, after committing the token. SMTP failures are logged by error type and release the token so the user can retry. The public response stays generic. Requests that contact SMTP can take longer than those for unknown addresses. Configure proxy concurrency and body-size limits before public deployment.
 
 If delivery is interrupted after the new API commits a token, the user may need to wait for the 30-minute expiry before trying again.
 

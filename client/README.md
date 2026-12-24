@@ -2,6 +2,10 @@
 
 React and TypeScript frontend for accounts and private plain-text notes. Install the locked dependencies with `npm ci` in this directory. Use Node 24.
 
+## Docker
+
+`Dockerfile` builds the app and serves it with nginx, which also proxies `/api` using `nginx.conf`. To run it with the backend and database, follow the [Docker steps](../server/README.md#docker).
+
 ## Run locally
 
 Start the Kairos API using the server guide. Set its `AUTH_ALLOWED_ORIGIN` to the exact HTTPS origin of the browser app and configure session signing and SMTP on the server. Put the following development settings in `client/.env.local`, pointing to your trusted local certificate and key.

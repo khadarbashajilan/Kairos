@@ -75,7 +75,7 @@ Apply the latest migration and configure login with an HTTPS origin, or `http://
 | `POST /api/auth/forgot-password` | `{"email": "user@example.com"}` | `202` with an empty body for any valid email address. |
 | `POST /api/auth/reset-password` | `{"token": "<token from reset link>", "password": "<new password>"}` | `204` with an empty body. The token is consumed and the account's stored sessions are revoked. |
 
-The email links to `/reset-password#token=…` on the configured origin. The link expires 30 minutes after the request. Repeat requests during that window leave the original token valid. The browser page still needs to be implemented. It reads the token from the URL fragment and submits it with the new password to the reset API. After a reset, sign in with the new password.
+The email links to `/reset-password#token=…` on the configured origin. The link expires 30 minutes after the request. Repeat requests during that window leave the original token valid. The browser page reads the token from the URL fragment and submits it with the new password to the reset API. After a reset, sign in with the new password.
 
 The API sends eligible reset emails during the request, after committing the token. SMTP failures are logged by error type and release the token so the user can retry. The public response stays generic. Requests that contact SMTP can take longer than those for unknown addresses. Configure proxy rate, concurrency, and body-size limits before public deployment.
 

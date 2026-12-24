@@ -25,7 +25,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - [x] D2. Root `compose.yaml` with `web`, `api` and `db`. Publish `web` on `http://localhost:8080`, and `db` on `127.0.0.1:5432` for local tests. It replaces `server/compose.yaml` and must keep using the existing `kairos-postgres-data` volume.
 - [x] D3. Run migrations as a one-off step before the API starts.
 - [x] D4. nginx rate limits for login, registration and password reset, plus a request size limit.
-- [ ] D5. Build the images in CI. Update the READMEs and `.env.example`.
+- [x] D5. Build the images in CI. Update the READMEs and `.env.example`.
 
 ### Closing the branch
 
@@ -45,6 +45,8 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - 2026-12-24: D2 and D3 done. Full app checked on a restored copy, then started on the real volume (1 user, 2 notes intact). The `kairos-postgres` container is stopped; backup in `~/kairos-backups/`.
 - 2026-12-24: D2 and D3 committed as `bb23ee5`; user confirmed the app works.
 - 2026-12-24: D4 done. Against the running stack: 429 after the burst, `/auth/me` unlimited, 413 for a 100 KB body.
+- 2026-12-24: D4 committed as `e509b08`.
+- 2026-12-24: D5 done. Image builds passed locally; the new CI job has not run on GitHub yet.
 <!-- BRANCH TRACKER END -->
 
 ## 1. Role and Objective

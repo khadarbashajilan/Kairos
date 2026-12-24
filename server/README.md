@@ -34,45 +34,21 @@ Run a single group from `server/` with, for example, `uv run --locked pytest tes
 
 ## Docker
 
-Install Docker with the Compose plugin and run the commands below from `server/`.
+The `compose.yaml` in the project root runs the whole app: `db` (PostgreSQL), `migrate` (applies Alembic migrations, then exits), `api` and `web` (the built client behind nginx).
 
-The API requires PostgreSQL. By default, `docker compose up -d` starts only the API.
-
-- **Local development.** Enable the `local-db` profile when you want Compose to run PostgreSQL for you.
-- **Production.** Leave the `local-db` profile off and set `DATABASE_URL` to your existing or managed PostgreSQL instance. Apply Alembic migrations before starting the API.
-
-### Start with a fresh local database
-
-1. Run `cp .env.example .env` if you don't already have an `.env` file.
-2. Generate a password with `openssl rand -hex 32` and set it as `POSTGRES_PASSWORD` in `.env`. Set `DATABASE_URL` to `postgresql+psycopg://kairos:<password>@db:5432/kairos` using the same password. Fill in the `SMTP__*` settings.
-3. Build the images, wait for PostgreSQL, apply the migrations, and start the API.
+1. In `server/.env`, set `POSTGRES_PASSWORD`, `AUTH_JWT_SIGNING_KEY` and the `SMTP__*` settings. Generate both secrets with `openssl rand -hex 32`.
+2. Create the database volume once with `docker volume create kairos-postgres-data`. Skip this if it already exists, and set `POSTGRES_PASSWORD` to that database's password.
+3. From the project root, start everything.
 
    ```sh
-   docker compose --profile local-db build
-   docker compose --profile local-db up -d --wait db
-   docker compose --profile local-db run --rm api alembic upgrade head
-   docker compose --profile local-db up -d --wait
+   docker compose --env-file server/.env up -d --build
    ```
 
-4. Open [the API docs](http://127.0.0.1:8080/docs). PostgreSQL is reachable from the API as `db` and stores data in the Compose project's `postgres_data` volume. To stop both services and keep the data, run `docker compose --profile local-db stop`.
+4. Open `http://localhost:8080`.
 
-### Connect to an existing database
+Compose sets `DATABASE_URL` and `AUTH_ALLOWED_ORIGIN` itself, replacing the values in `server/.env`. PostgreSQL also listens on `127.0.0.1:5432` for running the backend and tests outside Docker. Change the ports with `KAIROS_PORT` and `KAIROS_DB_PORT`.
 
-1. If you don't already have an `.env` file, run `cp .env.example .env`.
-2. In `.env`, fill in `DATABASE_URL` and the `SMTP__*` settings. If PostgreSQL is in another container on the Compose network, use its container name in the URL. If PostgreSQL is reachable through the Docker host gateway, use `host.docker.internal`.
-3. Build the image, apply the migrations, and start the API.
-
-   ```sh
-   docker compose build
-   docker compose run --rm api alembic upgrade head
-   docker compose up -d
-   ```
-
-4. Open [the API docs](http://127.0.0.1:8080/docs) or run `docker compose ps` to check the container status.
-
-Docker checks `GET /health`. The endpoint returns HTTP `200` with `{"status":"ok"}` when the API can serve requests. PostgreSQL and the migration revision are checked at startup.
-
-Use `docker compose logs -f api` to follow the API logs and `docker compose down` to stop it. If host port 8080 is in use, add `KAIROS_API_PORT=8081` to `.env` and open the docs on port 8081. API code is copied into the image, so run `docker compose up -d --build` after changing it. If the change includes a migration, repeat step 3.
+Run `docker compose --env-file server/.env logs -f api` to follow the logs, and replace `logs -f api` with `down` to stop. The volume is external, so `down` never deletes your data. Never run two PostgreSQL containers on the same volume.
 
 ## Login
 

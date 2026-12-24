@@ -7,7 +7,9 @@ Productivity workspace for private notes, with tasks and a daily schedule coming
 
 ## Run
 
-Set up and start the backend first, then add the HTTPS settings from the client guide and run:
+To run everything in Docker, follow the [Docker steps](server/README.md#docker), then open `http://localhost:8080`.
+
+For development, set up and start the backend first, then add the HTTPS settings from the client guide and run:
 
 ```bash
 cd client

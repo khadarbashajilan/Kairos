@@ -1,11 +1,13 @@
 """Application resources and trusted browser origin checks."""
 
+from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Cookie, Depends, Header, HTTPException, Request, status
 from sqlalchemy.engine import Engine
 
+from kairos.auth.rate_limit import allow_attempt
 from kairos.auth.service import resolve_session_account_id
 from kairos.config import PasswordResetDelivery, Settings
 
@@ -42,6 +44,37 @@ async def get_verification_delivery(
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email verification is unavailable.")
     require_auth_origin(settings, origin)
     return delivery
+
+
+def _too_many_attempts(window: timedelta) -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "Too many attempts. Wait a few minutes and try again.",
+        headers={"Retry-After": str(int(window.total_seconds()))},
+    )
+
+
+# Requests allowed per client address each minute. Paths sharing a name share a count.
+_ADDRESS_LIMITS = {
+    "/api/auth/login": ("password-check", 10),
+    "/api/auth/verify-email": ("password-check", 10),
+    "/api/auth/resend-code": ("password-check", 10),
+    "/api/auth/register": ("register", 5),
+    "/api/auth/forgot-password": ("forgot-password", 5),
+    # A reset needs an unguessable token, so retries with a rejected password get more room.
+    "/api/auth/reset-password": ("reset-password", 10),
+}
+
+
+async def limit_address(request: Request) -> None:
+    """Raise HTTP 429 when one client address calls a limited path too often."""
+    if request.url.path not in _ADDRESS_LIMITS:
+        return
+    name, per_minute = _ADDRESS_LIMITS[request.url.path]
+    window = timedelta(minutes=1)
+    address = request.client.host if request.client else "unknown"
+    if not allow_attempt(name, address, limit=per_minute, window=window):
+        raise _too_many_attempts(window)
 
 
 def require_account_id(

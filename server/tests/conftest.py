@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import app
+from kairos.auth import rate_limit
 from kairos.config import ENV_FILE, SMTPSettings
 from tests.utils.auth import ORIGIN, SIGNING_KEY, TTL_SECONDS, mark_verified
 
@@ -24,6 +25,12 @@ def sent_codes() -> Iterator[dict[str, str]]:
         side_effect=lambda _settings, recipient, code: codes.__setitem__(recipient, code),
     ):
         yield codes
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    """Start each test with no counted attempts, so one test cannot limit another."""
+    rate_limit.reset()
 
 
 @pytest.fixture

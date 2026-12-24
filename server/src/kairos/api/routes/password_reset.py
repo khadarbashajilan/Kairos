@@ -33,6 +33,7 @@ async def get_reset_delivery(
     response_class=Response,
     responses={
         403: {"description": "Untrusted request origin."},
+        429: {"description": "Too many attempts."},
         503: {"description": "Password reset temporarily unavailable."},
     },
 )
@@ -53,6 +54,7 @@ async def forgot_password(
     responses={
         400: {"description": "Invalid or expired reset token."},
         403: {"description": "Untrusted request origin."},
+        429: {"description": "Too many attempts."},
         503: {"description": "Password reset temporarily unavailable."},
     },
 )

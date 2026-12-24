@@ -127,3 +127,22 @@ def test_password_reset_also_verifies(client: TestClient, account: dict[str, str
     token = request_token(client, account["email"])
     assert client.post(RESET, json={"token": token, "password": NEW_PASSWORD}, headers=HEADERS).status_code == 204
     assert client.post(LOGIN, json={**account, "password": NEW_PASSWORD}, headers=HEADERS).status_code == 200
+
+
+def test_a_session_does_not_work_for_an_unverified_account(
+    client: TestClient, account: dict[str, str], sent_codes: dict[str, str]
+) -> None:
+    """Protected routes check verification themselves, not only login."""
+    code = sent_codes[account["email"]]
+    assert client.post(VERIFY, json={**account, "code": code}, headers=HEADERS).status_code == 204
+    assert client.post(LOGIN, json=account, headers=HEADERS).status_code == 200
+    assert client.get("/api/notes").status_code == 200
+
+    with app.state.engine.begin() as connection:
+        connection.execute(
+            text("UPDATE users SET email_verified_at = NULL WHERE email = :email"),
+            {"email": account["email"]},
+        )
+
+    for path in ("/api/auth/me", "/api/notes", "/api/today"):
+        assert client.get(path).status_code == 401, path

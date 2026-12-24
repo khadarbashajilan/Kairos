@@ -30,6 +30,7 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 ### Part 3: Verification and limits
 
 - [x] V1. Verify new accounts with a 6-digit emailed code: 10 minutes, 5 tries, 1 new code a minute, 5 a day, stored as a keyed hash. Existing accounts count as verified.
+- [x] V3. Protected routes also require a verified account, not only login.
 - [ ] L1. Move all auth rate limits into the backend, stored in PostgreSQL, then remove them from nginx.
 
 ### Closing the branch
@@ -55,6 +56,8 @@ Temporary tracker for this branch. Read it before starting work. Tick a task onl
 - 2026-12-24: D5 committed as `fa3ba4b`. Added V1, V2 and L1; no code yet. Verification is now in scope.
 - 2026-12-24: V2 removed by the user; forgot password keeps the link. Starting V1.
 - 2026-12-24: V1 done. Backend suite passed (86); lint, build and a stubbed browser run passed. Not tested with real email; not applied to the running database.
+- 2026-12-24: Verification work re-split into 5 commits (old ones on `backup/v1-two-commits`).
+- 2026-12-24: V3 done. The new test failed before the fix; full backend suite then passed (87).
 <!-- BRANCH TRACKER END -->
 
 ## 1. Role and Objective

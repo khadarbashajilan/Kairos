@@ -104,7 +104,7 @@ def authenticate_account(engine: Engine, login: Login) -> tuple[Account, str, bo
 
 
 def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -> UUID | None:
-    """Resolve a signed cookie only while its matching database session is active."""
+    """Resolve a signed cookie only while its session is active and its account is verified."""
     try:
         claims = jwt.decode(
             token, signing_key, algorithms=[_SESSION_ALGORITHM],
@@ -117,8 +117,10 @@ def resolve_session_account_id(engine: Engine, token: str, signing_key: bytes) -
 
     with engine.connect() as connection:
         return connection.execute(text("""
-            SELECT user_id FROM auth_sessions
-            WHERE token_hash = :token_hash AND user_id = :subject AND expires_at > now()
+            SELECT s.user_id FROM auth_sessions AS s
+            JOIN users AS u ON u.id = s.user_id
+            WHERE s.token_hash = :token_hash AND s.user_id = :subject AND s.expires_at > now()
+                AND u.email_verified_at IS NOT NULL
         """), {"token_hash": sha256(token.encode()).digest(), "subject": subject}).scalar_one_or_none()
 
 

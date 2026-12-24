@@ -50,6 +50,8 @@ Compose sets `DATABASE_URL` and `AUTH_ALLOWED_ORIGIN` itself, replacing the valu
 
 Run `docker compose --env-file server/.env logs -f api` to follow the logs, and replace `logs -f api` with `down` to stop. The volume is external, so `down` never deletes your data. Never run two PostgreSQL containers on the same volume.
 
+In Docker, nginx limits attempts per client address: login to 10 a minute, and registration and password reset to 5 a minute, each with a small burst. It answers `429` when exceeded, and `413` for bodies over 64 KB. The settings are in `client/nginx.conf`. Running the API without this proxy has no such limits.
+
 ## Login
 
 `POST /api/auth/login` accepts a JSON email and password and returns the account with an HS256-signed JWT in a secure, `HttpOnly` cookie. The existing PostgreSQL session table stores the token digest for session rotation. Each successful login also deletes that account's expired sessions.

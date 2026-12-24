@@ -88,12 +88,30 @@ def test_shared_smtp_can_be_configured_without_auth(smtp_settings: SMTPSettings)
     assert settings.get_password_reset_delivery() is None
 
 
-def test_password_reset_requires_an_https_origin(smtp_settings: SMTPSettings) -> None:
+@pytest.mark.parametrize(
+    "origin", ["http://kairos.test", "http://localhost.kairos.test", "http://192.168.1.10:8080"]
+)
+def test_auth_rejects_plain_http_outside_localhost(
+    smtp_settings: SMTPSettings, origin: str
+) -> None:
     with pytest.raises(ValidationError, match="Use an HTTPS allowed origin"):
         Settings(
             _env_file=None,
             database_url="postgresql+psycopg://localhost/kairos_test",
-            auth_allowed_origin="http://kairos.test",
+            auth_allowed_origin=origin,
             auth_jwt_signing_key=SIGNING_KEY,
             smtp=smtp_settings,
         )
+
+
+def test_auth_allows_plain_http_on_localhost(smtp_settings: SMTPSettings) -> None:
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql+psycopg://localhost/kairos_test",
+        auth_allowed_origin="http://localhost:8080",
+        auth_jwt_signing_key=SIGNING_KEY,
+        smtp=smtp_settings,
+    )
+    delivery = settings.get_password_reset_delivery()
+    assert delivery is not None
+    assert delivery.reset_page_url == "http://localhost:8080/reset-password"

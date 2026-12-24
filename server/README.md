@@ -80,7 +80,7 @@ Use `docker compose logs -f api` to follow the API logs and `docker compose down
 
 To enable login, set `AUTH_ALLOWED_ORIGIN` to the exact browser origin, including the scheme and any non-default port. Generate `AUTH_JWT_SIGNING_KEY` with `openssl rand -hex 32` and save it in the server's secret configuration. Use the same key across API instances in a deployment. Startup rejects login configuration with a missing key. Requests with a missing or different `Origin` receive `403`. With no configured origin, registration remains available.
 
-Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for login request rate, concurrency, and request-body size.
+Serve the browser app and `/api` over HTTPS on the same origin. For local use, plain HTTP is accepted only when the host is `localhost`, such as `http://localhost:8080`. Set `AUTH_SESSION_TTL_SECONDS` to change the default seven-day session lifetime. Before exposing login publicly, configure and verify proxy limits for login request rate, concurrency, and request-body size.
 
 ## Logout
 
@@ -90,7 +90,7 @@ Serve the browser app and `/api` over HTTPS on the same origin. Set `AUTH_SESSIO
 
 ## Password reset
 
-Apply the latest migration and configure login with an HTTPS origin to enable password reset. The SMTP relay must support implicit TLS and password authentication. Both endpoints require the configured browser `Origin`.
+Apply the latest migration and configure login with an HTTPS origin, or `http://localhost` for local use, to enable password reset. The SMTP relay must support implicit TLS and password authentication. Both endpoints require the configured browser `Origin`.
 
 | Endpoint | JSON body | Success |
 | --- | --- | --- |

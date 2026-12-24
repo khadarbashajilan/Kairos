@@ -68,8 +68,9 @@ class Settings(BaseSettings):
         key = self.auth_jwt_signing_key
         if origin is None or key is None:
             return None
-        if origin.scheme != "https":
-            raise ValueError("Use an HTTPS allowed origin to enable password reset.")
+        # Browsers treat localhost as trustworthy, so local installs can run without TLS.
+        if origin.scheme != "https" and origin.host != "localhost":
+            raise ValueError("Use an HTTPS allowed origin, or http://localhost for local use.")
         return PasswordResetDelivery(
             smtp=self.smtp,
             reset_page_url=f"{str(origin).rstrip('/')}/reset-password",

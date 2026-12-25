@@ -1,9 +1,38 @@
 # Kairos
 
-Productivity workspace for private notes, with tasks and a daily schedule coming soon. Notes are saved to your account.
+A personal productivity workspace. Private notes work today. Tasks and a daily schedule are coming soon.
+
+**Live site: <https://kairos-tracker.pages.dev>**
+
+![Kairos landing page](docs/screenshot.png)
+
+## Features
+
+- Notes saved to your account: create, edit and delete
+- Sign-up with a 6-digit email verification code
+- Sessions that can be revoked, held in a secure `HttpOnly` cookie
+- Password reset by email
+- Rate limits on the sign-in, sign-up and password reset endpoints
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser] --> P["Cloudflare Pages<br>React app and /api function"]
+    P --> C["Caddy on EC2"]
+    C --> A[FastAPI]
+    A --> D[(PostgreSQL)]
+    A --> S[SMTP relay]
+```
+
+The browser talks to one origin, so the session cookie stays first-party.
+
+## Code
 
 - `client/`: React, TypeScript and Vite. See the [client guide](client/README.md).
 - `server/`: FastAPI and PostgreSQL. See the [backend guide](server/README.md).
+
+GitHub Actions runs the backend tests and the client checks on every pull request.
 
 ## Run
 
